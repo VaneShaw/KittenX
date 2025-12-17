@@ -1,0 +1,723 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B1A008C43615BB081FC4D2E7 /* Pods_KittenX.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F11295FE5A7DEB98FD798ED9 /* Pods_KittenX.framework */; };
+		D62564CBCADFF1729DE458D6 /* Pods_KittenXUITests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8694B86C2A1943F14C16F711 /* Pods_KittenXUITests.framework */; };
+		E27C6D85F16ED28E3F0716BF /* Pods_KittenXTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 036047CCCEEC7DFA3231A867 /* Pods_KittenXTests.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		107BF5042EF2F61100DE78CC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 107BF4EE2EF2F61000DE78CC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 107BF4F52EF2F61000DE78CC;
+			remoteInfo = KittenX;
+		};
+		107BF50E2EF2F61100DE78CC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 107BF4EE2EF2F61000DE78CC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 107BF4F52EF2F61000DE78CC;
+			remoteInfo = KittenX;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		036047CCCEEC7DFA3231A867 /* Pods_KittenXTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_KittenXTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		107BF4F62EF2F61000DE78CC /* KittenX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KittenX.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		107BF5032EF2F61100DE78CC /* KittenXTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KittenXTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		107BF50D2EF2F61100DE78CC /* KittenXUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KittenXUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8479AB4DE2D92A71C29C064A /* Pods-KittenXUITests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KittenXUITests.debug.xcconfig"; path = "Target Support Files/Pods-KittenXUITests/Pods-KittenXUITests.debug.xcconfig"; sourceTree = "<group>"; };
+		85F7A5D0B511E66D6567EDC0 /* Pods-KittenXTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KittenXTests.debug.xcconfig"; path = "Target Support Files/Pods-KittenXTests/Pods-KittenXTests.debug.xcconfig"; sourceTree = "<group>"; };
+		8694B86C2A1943F14C16F711 /* Pods_KittenXUITests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_KittenXUITests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		95DC31878D0DFF9782131E2E /* Pods-KittenXTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KittenXTests.release.xcconfig"; path = "Target Support Files/Pods-KittenXTests/Pods-KittenXTests.release.xcconfig"; sourceTree = "<group>"; };
+		AED512FD7F3889E429320A48 /* Pods-KittenXUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KittenXUITests.release.xcconfig"; path = "Target Support Files/Pods-KittenXUITests/Pods-KittenXUITests.release.xcconfig"; sourceTree = "<group>"; };
+		CCA2C47C6F0CA65EAD734ED8 /* Pods-KittenX.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KittenX.release.xcconfig"; path = "Target Support Files/Pods-KittenX/Pods-KittenX.release.xcconfig"; sourceTree = "<group>"; };
+		EA1285CF8F06FBED54C6BD94 /* Pods-KittenX.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KittenX.debug.xcconfig"; path = "Target Support Files/Pods-KittenX/Pods-KittenX.debug.xcconfig"; sourceTree = "<group>"; };
+		F11295FE5A7DEB98FD798ED9 /* Pods_KittenX.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_KittenX.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		107BF4F82EF2F61000DE78CC /* KittenX */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = KittenX;
+			sourceTree = "<group>";
+		};
+		107BF5062EF2F61100DE78CC /* KittenXTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = KittenXTests;
+			sourceTree = "<group>";
+		};
+		107BF5102EF2F61100DE78CC /* KittenXUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = KittenXUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		107BF4F32EF2F61000DE78CC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1A008C43615BB081FC4D2E7 /* Pods_KittenX.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		107BF5002EF2F61100DE78CC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E27C6D85F16ED28E3F0716BF /* Pods_KittenXTests.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		107BF50A2EF2F61100DE78CC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D62564CBCADFF1729DE458D6 /* Pods_KittenXUITests.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0A2161CC7F1EEBAC34BEABE4 /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				EA1285CF8F06FBED54C6BD94 /* Pods-KittenX.debug.xcconfig */,
+				CCA2C47C6F0CA65EAD734ED8 /* Pods-KittenX.release.xcconfig */,
+				85F7A5D0B511E66D6567EDC0 /* Pods-KittenXTests.debug.xcconfig */,
+				95DC31878D0DFF9782131E2E /* Pods-KittenXTests.release.xcconfig */,
+				8479AB4DE2D92A71C29C064A /* Pods-KittenXUITests.debug.xcconfig */,
+				AED512FD7F3889E429320A48 /* Pods-KittenXUITests.release.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
+			sourceTree = "<group>";
+		};
+		107BF4ED2EF2F61000DE78CC = {
+			isa = PBXGroup;
+			children = (
+				107BF4F82EF2F61000DE78CC /* KittenX */,
+				107BF5062EF2F61100DE78CC /* KittenXTests */,
+				107BF5102EF2F61100DE78CC /* KittenXUITests */,
+				107BF4F72EF2F61000DE78CC /* Products */,
+				0A2161CC7F1EEBAC34BEABE4 /* Pods */,
+				3189660E00F069DA68F38BE6 /* Frameworks */,
+			);
+			sourceTree = "<group>";
+		};
+		107BF4F72EF2F61000DE78CC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				107BF4F62EF2F61000DE78CC /* KittenX.app */,
+				107BF5032EF2F61100DE78CC /* KittenXTests.xctest */,
+				107BF50D2EF2F61100DE78CC /* KittenXUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		3189660E00F069DA68F38BE6 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F11295FE5A7DEB98FD798ED9 /* Pods_KittenX.framework */,
+				036047CCCEEC7DFA3231A867 /* Pods_KittenXTests.framework */,
+				8694B86C2A1943F14C16F711 /* Pods_KittenXUITests.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		107BF4F52EF2F61000DE78CC /* KittenX */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 107BF5172EF2F61100DE78CC /* Build configuration list for PBXNativeTarget "KittenX" */;
+			buildPhases = (
+				08B18617E1B5073A214D3CB8 /* [CP] Check Pods Manifest.lock */,
+				107BF4F22EF2F61000DE78CC /* Sources */,
+				107BF4F32EF2F61000DE78CC /* Frameworks */,
+				107BF4F42EF2F61000DE78CC /* Resources */,
+				8B3FE789CD8DA04DD36BFE1C /* [CP] Copy Pods Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				107BF4F82EF2F61000DE78CC /* KittenX */,
+			);
+			name = KittenX;
+			productName = KittenX;
+			productReference = 107BF4F62EF2F61000DE78CC /* KittenX.app */;
+			productType = "com.apple.product-type.application";
+		};
+		107BF5022EF2F61100DE78CC /* KittenXTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 107BF51A2EF2F61100DE78CC /* Build configuration list for PBXNativeTarget "KittenXTests" */;
+			buildPhases = (
+				0AC7D118CCCF4BBD7E47E452 /* [CP] Check Pods Manifest.lock */,
+				107BF4FF2EF2F61100DE78CC /* Sources */,
+				107BF5002EF2F61100DE78CC /* Frameworks */,
+				107BF5012EF2F61100DE78CC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				107BF5052EF2F61100DE78CC /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				107BF5062EF2F61100DE78CC /* KittenXTests */,
+			);
+			name = KittenXTests;
+			productName = KittenXTests;
+			productReference = 107BF5032EF2F61100DE78CC /* KittenXTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		107BF50C2EF2F61100DE78CC /* KittenXUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 107BF51D2EF2F61100DE78CC /* Build configuration list for PBXNativeTarget "KittenXUITests" */;
+			buildPhases = (
+				022DBC48481E0C3FE861DC43 /* [CP] Check Pods Manifest.lock */,
+				107BF5092EF2F61100DE78CC /* Sources */,
+				107BF50A2EF2F61100DE78CC /* Frameworks */,
+				107BF50B2EF2F61100DE78CC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				107BF50F2EF2F61100DE78CC /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				107BF5102EF2F61100DE78CC /* KittenXUITests */,
+			);
+			name = KittenXUITests;
+			productName = KittenXUITests;
+			productReference = 107BF50D2EF2F61100DE78CC /* KittenXUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		107BF4EE2EF2F61000DE78CC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2610;
+				LastUpgradeCheck = 2610;
+				TargetAttributes = {
+					107BF4F52EF2F61000DE78CC = {
+						CreatedOnToolsVersion = 26.1.1;
+					};
+					107BF5022EF2F61100DE78CC = {
+						CreatedOnToolsVersion = 26.1.1;
+						TestTargetID = 107BF4F52EF2F61000DE78CC;
+					};
+					107BF50C2EF2F61100DE78CC = {
+						CreatedOnToolsVersion = 26.1.1;
+						TestTargetID = 107BF4F52EF2F61000DE78CC;
+					};
+				};
+			};
+			buildConfigurationList = 107BF4F12EF2F61000DE78CC /* Build configuration list for PBXProject "KittenX" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 107BF4ED2EF2F61000DE78CC;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 107BF4F72EF2F61000DE78CC /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				107BF4F52EF2F61000DE78CC /* KittenX */,
+				107BF5022EF2F61100DE78CC /* KittenXTests */,
+				107BF50C2EF2F61100DE78CC /* KittenXUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		107BF4F42EF2F61000DE78CC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		107BF5012EF2F61100DE78CC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		107BF50B2EF2F61100DE78CC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		022DBC48481E0C3FE861DC43 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-KittenXUITests-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		08B18617E1B5073A214D3CB8 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-KittenX-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		0AC7D118CCCF4BBD7E47E452 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-KittenXTests-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		8B3FE789CD8DA04DD36BFE1C /* [CP] Copy Pods Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			name = "[CP] Copy Pods Resources";
+			outputFileListPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-KittenX/Pods-KittenX-resources.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		107BF4F22EF2F61000DE78CC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		107BF4FF2EF2F61100DE78CC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		107BF5092EF2F61100DE78CC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		107BF5052EF2F61100DE78CC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 107BF4F52EF2F61000DE78CC /* KittenX */;
+			targetProxy = 107BF5042EF2F61100DE78CC /* PBXContainerItemProxy */;
+		};
+		107BF50F2EF2F61100DE78CC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 107BF4F52EF2F61000DE78CC /* KittenX */;
+			targetProxy = 107BF50E2EF2F61100DE78CC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		107BF5152EF2F61100DE78CC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		107BF5162EF2F61100DE78CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		107BF5182EF2F61100DE78CC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = EA1285CF8F06FBED54C6BD94 /* Pods-KittenX.debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R36TLZ8A33;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bunnyx.ai;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		107BF5192EF2F61100DE78CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CCA2C47C6F0CA65EAD734ED8 /* Pods-KittenX.release.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R36TLZ8A33;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bunnyx.ai;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		107BF51B2EF2F61100DE78CC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 85F7A5D0B511E66D6567EDC0 /* Pods-KittenXTests.debug.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kittenx.ai.KittenXTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KittenX.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KittenX";
+			};
+			name = Debug;
+		};
+		107BF51C2EF2F61100DE78CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 95DC31878D0DFF9782131E2E /* Pods-KittenXTests.release.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kittenx.ai.KittenXTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KittenX.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KittenX";
+			};
+			name = Release;
+		};
+		107BF51E2EF2F61100DE78CC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 8479AB4DE2D92A71C29C064A /* Pods-KittenXUITests.debug.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kittenx.ai.KittenXUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KittenX;
+			};
+			name = Debug;
+		};
+		107BF51F2EF2F61100DE78CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AED512FD7F3889E429320A48 /* Pods-KittenXUITests.release.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kittenx.ai.KittenXUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KittenX;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		107BF4F12EF2F61000DE78CC /* Build configuration list for PBXProject "KittenX" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				107BF5152EF2F61100DE78CC /* Debug */,
+				107BF5162EF2F61100DE78CC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		107BF5172EF2F61100DE78CC /* Build configuration list for PBXNativeTarget "KittenX" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				107BF5182EF2F61100DE78CC /* Debug */,
+				107BF5192EF2F61100DE78CC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		107BF51A2EF2F61100DE78CC /* Build configuration list for PBXNativeTarget "KittenXTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				107BF51B2EF2F61100DE78CC /* Debug */,
+				107BF51C2EF2F61100DE78CC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		107BF51D2EF2F61100DE78CC /* Build configuration list for PBXNativeTarget "KittenXUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				107BF51E2EF2F61100DE78CC /* Debug */,
+				107BF51F2EF2F61100DE78CC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 107BF4EE2EF2F61000DE78CC /* Project object */;
+}
