@@ -35,6 +35,8 @@ struct UserAPI {
     static let refreshToken = "\(APIBaseURL.baseURL())/user/refresh/token"
     static let userInfo = "\(APIBaseURL.baseURL())/user/info"
     static let deleteUser = "\(APIBaseURL.baseURL())/user/del/user"
+    static let getUserSignList = "\(APIBaseURL.baseURL())/user/task/getUserSignList"
+    static let everydaySignIn = "\(APIBaseURL.baseURL())/user/task/everyday/signIn"
 }
 
 // MARK: - 服务器相关接口

@@ -373,28 +373,37 @@ class NetworkManager {
     
     /// 跳转到登录页
     private func navigateToLoginPage() {
-        guard let window = UIApplication.shared.windows.first(where: { $0.isKeyWindow }) else {
-            // iOS 13+
-            if #available(iOS 13.0, *) {
-                for scene in UIApplication.shared.connectedScenes {
-                    if let windowScene = scene as? UIWindowScene,
-                       windowScene.activationState == .foregroundActive,
-                       let window = windowScene.windows.first {
-                        // 创建登录页面
-                        // TODO: 创建LoginViewController
-                        return
-                    }
+        var window: UIWindow?
+        
+        // iOS 13+
+        if #available(iOS 13.0, *) {
+            for scene in UIApplication.shared.connectedScenes {
+                if let windowScene = scene as? UIWindowScene,
+                   windowScene.activationState == .foregroundActive {
+                    window = windowScene.windows.first
+                    break
                 }
             }
+        } else {
+            window = UIApplication.shared.delegate?.window ?? nil
+        }
+        
+        if window == nil {
+            window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+        }
+        
+        guard let targetWindow = window else {
+            KittenXError("无法获取window，无法跳转到登录页")
             return
         }
         
         // 创建登录页面
-        // TODO: 创建LoginViewController
-        // 暂时使用简单的提示
-        let alert = UIAlertController(title: LocalString("提示"), message: LocalString("登录已过期，请重新登录"), preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: LocalString("确定"), style: .default))
-        window.rootViewController?.present(alert, animated: true)
+        let loginVC = LoginViewController()
+        
+        // 淡入淡出动画切换
+        UIView.transition(with: targetWindow, duration: 0.5, options: .transitionCrossDissolve, animations: {
+            targetWindow.rootViewController = loginVC
+        }, completion: nil)
     }
 }
 
