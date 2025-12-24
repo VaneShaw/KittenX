@@ -131,15 +131,103 @@ class ImageUploadManager {
     
     /// 上传到AWS S3
     private func uploadToS3(image: UIImage, poolId: String, region: String, bucket: String, filePathName: String, progress: ImageUploadProgressBlock?, success: @escaping (String, String) -> Void, failure: @escaping ImageUploadFailureBlock) {
-        // TODO: 实现AWS S3上传功能
-        // 这里先返回模拟数据
-        KittenXLog("AWS S3上传功能待实现")
+        KittenXLog("开始上传到AWS S3，poolId: \(poolId), region: \(region), bucket: \(bucket), filePathName: \(filePathName)")
         
-        // 模拟上传成功
-        let relativePath = filePathName
-        let fullUrl = "https://\(bucket).s3.\(region).amazonaws.com/\(filePathName)"
+        // 获取图片数据
+        guard let imageData = image.jpegData(compressionQuality: 0.8) else {
+            let error = NSError(domain: "ImageUploadManager", code: -1007, userInfo: [NSLocalizedDescriptionKey: LocalString("图片数据转换失败")])
+            failure(error)
+            return
+        }
         
-        success(relativePath, fullUrl)
+        // 配置AWS区域
+        guard let awsRegion = AWSRegionType.regionTypeForString(region) else {
+            let error = NSError(domain: "ImageUploadManager", code: -1008, userInfo: [NSLocalizedDescriptionKey: "AWS区域无效: \(region)"])
+            failure(error)
+            return
+        }
+        
+        // 配置AWS Cognito Identity Pool凭证提供者
+        let credentialsProvider = AWSCognitoCredentialsProvider(regionType: awsRegion, identityPoolId: poolId)
+        
+        // 配置AWS服务配置
+        let configuration = AWSServiceConfiguration(region: awsRegion, credentialsProvider: credentialsProvider)
+        
+        // 配置S3 TransferUtility
+        let transferUtilityConfiguration = AWSS3TransferUtilityConfiguration()
+        transferUtilityConfiguration.isAccelerateModeEnabled = false
+        transferUtilityConfiguration.retryLimit = 3
+        transferUtilityConfiguration.timeoutIntervalForResource = 60 * 60 // 1小时超时
+        
+        // 注册TransferUtility（使用唯一key避免冲突）
+        let utilityKey = "KittenXUpload_\(UUID().uuidString)"
+        AWSS3TransferUtility.register(
+            with: configuration!,
+            transferUtilityConfiguration: transferUtilityConfiguration,
+            forKey: utilityKey
+        )
+        
+        // 获取TransferUtility实例
+        guard let transferUtility = AWSS3TransferUtility.s3TransferUtility(forKey: utilityKey) else {
+            let error = NSError(domain: "ImageUploadManager", code: -1009, userInfo: [NSLocalizedDescriptionKey: "AWS S3 TransferUtility初始化失败"])
+            failure(error)
+            return
+        }
+        
+        // 创建上传表达式（可选：设置ACL、元数据等）
+        let expression = AWSS3TransferUtilityUploadExpression()
+        expression.progressBlock = { task, uploadProgress in
+            // 上传进度回调（0.4-0.9之间）
+            let totalProgress = 0.4 + (uploadProgress.fractionCompleted * 0.5)
+            DispatchQueue.main.async {
+                progress?(totalProgress, LocalString("正在上传图片..."))
+            }
+            KittenXLog("上传进度: \(Int(uploadProgress.fractionCompleted * 100))%")
+        }
+        
+        // 设置Content-Type
+        expression.setValue("image/jpeg", forRequestHeader: "Content-Type")
+        
+        // 执行上传
+        transferUtility.uploadData(
+            imageData,
+            bucket: bucket,
+            key: filePathName,
+            contentType: "image/jpeg",
+            expression: expression
+        ) { task, error in
+            if let error = error {
+                KittenXError("AWS S3上传失败: \(error.localizedDescription)")
+                failure(error)
+                return
+            }
+            
+            // 上传成功
+            guard let task = task else {
+                let error = NSError(domain: "ImageUploadManager", code: -1010, userInfo: [NSLocalizedDescriptionKey: "上传任务无效"])
+                failure(error)
+                return
+            }
+            
+            // 构建完整URL
+            let relativePath = filePathName
+            let fullUrl: String
+            if region.contains("cn-") {
+                // 中国区域使用不同的URL格式
+                fullUrl = "https://\(bucket).s3.\(region).amazonaws.com.cn/\(filePathName)"
+            } else {
+                fullUrl = "https://\(bucket).s3.\(region).amazonaws.com/\(filePathName)"
+            }
+            
+            KittenXLog("AWS S3上传成功，路径: \(relativePath), URL: \(fullUrl)")
+            
+            // 更新进度到100%
+            DispatchQueue.main.async {
+                progress?(1.0, LocalString("上传完成"))
+            }
+            
+            success(relativePath, fullUrl)
+        }
     }
 }
 

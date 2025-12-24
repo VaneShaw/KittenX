@@ -110,8 +110,7 @@ func LocalString(_ key: String) -> String {
 }
 
 func LocalStringWithDefault(_ key: String, defaultValue: String) -> String {
-    let localized = KXLocalizedString(key)
-    return localized.isEmpty ? defaultValue : localized
+    return LanguageManager.shared.localizedString(forKey: key, defaultValue: defaultValue)
 }
 
 // MARK: - 日志相关
