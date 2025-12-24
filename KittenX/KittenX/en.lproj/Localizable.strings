@@ -1,0 +1,289 @@
+/* 
+  Localizable.strings
+  Bunnyx
+  
+  Created by Assistant on 2025-01-30.
+  English translation file
+*/
+
+// MARK: - General
+"确定" = "OK";
+"取消" = "Cancel";
+"完成" = "Done";
+"保存" = "Save";
+"删除" = "Delete";
+"编辑" = "Edit";
+"添加" = "Add";
+"搜索" = "Search";
+"刷新" = "Refresh";
+"加载中" = "Loading...";
+"网络错误" = "Network connection failed, please check your network settings";
+"操作成功" = "Operation successful";
+"操作失败" = "Operation failed";
+
+// MARK: - MJRefresh Pull to Refresh
+"下拉可以刷新" = "Pull down to refresh";
+"释放立即刷新" = "Release to refresh";
+"正在刷新..." = "Refreshing...";
+"上拉可以加载" = "Pull up to load more";
+"释放立即加载" = "Release to load more";
+"正在加载..." = "Loading...";
+"没有更多数据了" = "No more data";
+
+// MARK: - Language Settings
+"语言设置" = "Language Settings";
+"选择语言" = "Select Language";
+"简体中文" = "简体中文";
+"English" = "English";
+
+// MARK: - Home
+"首页" = "Home";
+"推荐" = "Recommend";
+"热门" = "Hot";
+"分类" = "Category";
+"更多" = "More";
+"暂无数据" = "No Data";
+"我的" = "Mine";
+
+// MARK: - User Related
+"个人中心" = "Profile";
+"设置" = "Settings";
+"关于我们" = "About Us";
+"意见反馈" = "Feedback";
+"帮助中心" = "Help Center";
+"退出登录" = "Logout";
+"确定要退出登录吗？" = "Are you sure you want to logout?";
+
+// MARK: - Content Related
+"内容详情" = "Content Details";
+"点赞" = "Like";
+"收藏" = "Favorite";
+"分享" = "Share";
+"评论" = "Comment";
+"发布" = "Publish";
+
+// MARK: - Error Messages
+"数据加载失败" = "Failed to load data, please try again";
+"网络连接超时" = "Network connection timeout, please check your network";
+"服务器错误" = "Server error, please try again later";
+"数据解析错误" = "Data format error";
+"权限不足" = "Insufficient permissions to perform this operation";
+
+// MARK: - Tips
+"请输入内容" = "Please enter content";
+"内容不能为空" = "Content cannot be empty";
+"操作确认" = "Confirm Operation";
+"是否确定要删除？" = "Are you sure you want to delete?";
+"删除后无法恢复" = "Cannot be recovered after deletion";
+
+// MARK: - Debug
+"环境切换" = "Environment Switch";
+"正式环境" = "Production";
+"测试环境" = "Test";
+"自定义环境" = "Custom";
+"当前环境" = "Current Environment";
+"当前地址" = "Current URL";
+"请输入自定义地址" = "Please enter a custom address";
+"请输入合法的地址" = "Please enter a valid URL";
+"切换成功" = "Switched successfully";
+
+// MARK: - Time Related
+"刚刚" = "Just now";
+"分钟前" = "minutes ago";
+"小时前" = "hours ago";
+"天前" = "days ago";
+"周前" = "weeks ago";
+"月前" = "months ago";
+"年前" = "years ago";
+
+// MARK: - Example Usage
+"例子" = "This is an example";
+"欢迎使用" = "Welcome to Bunnyx";
+"开始使用" = "Get Started";
+"了解更多" = "Learn More";
+
+// MARK: - Profile Page
+"订阅" = "Subscribe";
+"续费" = "Renew";
+"已订阅" = "Subscribed";
+"生成" = "Generate";
+"点赞" = "Like";
+"收藏" = "Favorite";
+"金币" = "Coins";
+"ID" = "ID";
+
+// MARK: - Material Detail Page
+"模板素材查看" = "Template Material View";
+"生成" = "Generate";
+"举报" = "Report";
+"确定要举报此素材吗？" = "Are you sure you want to report this material?";
+"举报成功" = "Report successful";
+"屏蔽成功" = "Block successful";
+"金币不足" = "Insufficient Coins";
+"您的金币不足，是否前往充值？" = "Your coins are insufficient. Would you like to recharge?";
+"去充值" = "Recharge";
+"保存到相册" = "Save to Album";
+"素材ID无效" = "Invalid Material ID";
+"仅VIP可用" = "VIP Only";
+"此素材仅VIP用户可用，是否前往订阅？" = "This material is only available for VIP users. Would you like to subscribe?";
+"去订阅" = "Subscribe";
+"URL无效" = "Invalid URL";
+"保存中..." = "Saving...";
+"视频URL无效" = "Invalid Video URL";
+"下载视频失败" = "Failed to download video";
+"保存成功" = "Save Successful";
+"保存失败" = "Save Failed";
+"需要相册访问权限才能保存视频" = "Photo library access is required to save video";
+"删除素材" = "Delete Material";
+"确定要删除这个素材吗？" = "Are you sure you want to delete this material?";
+"删除失败：素材信息无效" = "Delete Failed: Invalid Material Information";
+"删除失败" = "Delete Failed";
+"生成(%ld金币)" = "Generate(%ld Coins)";
+
+// MARK: - Recharge Page
+"Coins" = "Coins";
+"Details" = "Details";
+"Buy" = "Buy";
+"请选择充值套餐" = "Please select a recharge package";
+"Recharge Details" = "Details";
+"暂无充值记录" = "No Recharge Records";
+
+// MARK: - Upload Page
+"上传" = "Upload";
+"使用单人正脸照片" = "Use a single-person photo";
+"确保清晰、正面、无遮挡" = "Use a clear and front-facing photo";
+"使用一张单人照片\n使用一张正面且清晰的照片" = "Use a single-person photo\nUse a clear and front-facing photo";
+"免责声明" = "Disclaimer";
+"请上传您自己的照片。如果您使用他人的照片，请先获得他们的明确许可。上传失败可能违反他们的隐私，并可能导致法律责任。感谢您的合作！" = "Please upload your own photos. If you use someone else's photos, please obtain their explicit permission first. Uploading without permission may violate their privacy and may result in legal liability. Thank you for your cooperation!";
+"请先选择图片" = "Please select an image first";
+"正在压缩图片..." = "Compressing image...";
+"正在处理图片..." = "Processing image...";
+"图片压缩失败" = "Image compression failed";
+"正在获取上传配置..." = "Getting upload configuration...";
+"AWS配置信息不完整" = "AWS configuration is incomplete";
+"AWS配置格式错误" = "AWS configuration format error";
+"正在上传图片..." = "Uploading image...";
+"图片上传失败" = "Image upload failed";
+"正在提交生成任务..." = "Submitting generation task...";
+"提交成功" = "Submission successful";
+"提交生成任务失败" = "Failed to submit generation task";
+"取消上传" = "Cancel Upload";
+"确定要取消上传吗？" = "Are you sure you want to cancel the upload?";
+"生成" = "Generate";
+"上传素材" = "Upload Material";
+"创建灵感中..." = "Creating inspiration...";
+"灵感创建中..." = "Creating inspiration...";
+"开通会员加速生成" = "Subscribe to Speed Up Generation";
+"列入后台" = "Move to Background";
+"当前队列号：%ld，请等待" = "Current queue number: %ld, Please wait";
+"进行中... %ld%%" = "Processing... %ld%%";
+"激活VIP加速" = "Activate VIP to speed up";
+"移到后台" = "Move to background";
+"历史记录" = "History";
+"选择图片" = "Select Image";
+"使用历史素材生成" = "Generate with historical material";
+"没有可用的历史记录" = "No available history";
+"处理中" = "Processing";
+"生成失败，请重试" = "Generation failed, please try again";
+"生成失败" = "Generation Failed";
+"历史记录无效" = "Invalid History Record";
+
+// MARK: - Hot Page
+"余额不足，是否前往充值？" = "Insufficient balance. Would you like to recharge?";
+"屏蔽" = "Block";
+
+// MARK: - Subscription Page
+"订阅标题" = "Subscribe";
+"订阅按钮" = "Subscribe";
+"订阅提示默认" = "Subscribe to enjoy all VIP privileges";
+"隐私政策" = "Privacy Policy";
+"用户协议" = "User Agreement";
+"订阅协议" = "Subscription Agreement";
+"免费金币" = "Free %d gold coins Per %@";
+"每%@免费%ld金币" = "Per %@ Free %ld gold coins";
+"快速生成" = "Quickly generate";
+"解锁高级模型" = "Unlock advanced models";
+"高质量生成" = "High quality generation";
+"双倍签到奖励" = "Double the check-in reward";
+"请选择订阅套餐" = "Please select a subscription plan";
+"限时优惠" = "Limited Offer";
+"首年" = "First Year";
+"我再想想" = "Think About It";
+"订阅成功" = "Subscription Success";
+"订阅失败" = "Subscription Failed";
+"支付服务未初始化" = "Payment service not initialized";
+"链接获取失败" = "Failed to get link";
+
+// MARK: - Profile Page
+"生成列表" = "Generate List";
+"收藏列表" = "Like List";
+"生成" = "Generate";
+"点赞" = "Like";
+"订阅" = "Subscribe";
+"ID:%@" = "ID:%@";
+"%d Coins" = "%d Coins";
+"有效期至: %@" = "Valid until: %@";
+
+// MARK: - Contact Us Page
+"联系我们" = "Contact Us";
+"描述:" = "Description:";
+"上传图片(%@)" = "Upload Image(%@)";
+"提交" = "Submit";
+"请输入您的问题或建议" = "Please enter your questions or suggestions";
+"最多只能上传3张图片" = "Maximum 3 images allowed";
+"图片正在上传中，请稍候" = "Images are uploading, please wait";
+"处理图片失败" = "Failed to process image";
+"图片加载失败" = "Failed to load image";
+"提交成功" = "Submission successful";
+
+// MARK: - Version Update Dialog
+"发现新版本" = "New Version Available";
+"更新说明：" = "Release Notes:";
+"立即更新" = "Update now";
+"以后再说" = "Remind me later";
+
+// MARK: - Sign In Dialog
+"sign_title" = "Daily Sign In";
+"sign_subtitle" = "VIP members can get double rewards";
+"sign_days_desc" = "Signed in for %d consecutive days\nContinuous sign-in rewards more coins";
+"sign_button" = "Sign In";
+"sign_7_days" = "7 Days";
+"sign_30_days" = "30 Days";
+"sign_90_days" = "90 Days";
+"sign_120_days" = "120 Days";
+"sign_days_format" = "%d Days";
+"signing" = "Signing in...";
+"sign_failed" = "Sign in failed";
+"sign_success_title" = "Sign in successful";
+"sign_ok" = "OK";
+"get_coins_success_title" = "Get Coins successfully";
+"watch_ads_for_more_coins" = "Watch ads for more coins";
+"watch_ads_and_get_coins_for_free" = "Watch ads and get coins\nfor free(%ld times)";
+"network_error" = "Network error";
+
+// MARK: - Login Page
+"Account" = "Account";
+"Login" = "Login";
+"Password" = "Password";
+"Please enter your account" = "Please enter your account";
+"Please enter your password" = "Please enter your password";
+"请输入账号" = "Please enter your account";
+"请输入密码" = "Please enter your password";
+"登录中..." = "Logging in...";
+"登录响应格式错误" = "Login response format error";
+"提示" = "Tip";
+"如果你登录，即表示你同意用" = "By logging in, you agree to the";
+"和" = "and";
+"用户协议链接暂不可用" = "User agreement link is temporarily unavailable";
+"隐私政策链接暂不可用" = "Privacy policy link is temporarily unavailable";
+"快速登录" = "Quick Login";
+"使用 Apple 登录" = "Sign in with Apple";
+"账号密码登录" = "Account Login";
+"请先同意用户协议和隐私政策" = "Please agree to the User Agreement and Privacy Policy first";
+
+// MARK: - Settings Page
+"语言" = "Language";
+"版本号" = "Version";
+"删除账号" = "Delete Account";
+"确认删除" = "Confirm Deletion";
+"此操作不可撤销，是否继续？" = "This operation cannot be undone. Do you want to continue?";

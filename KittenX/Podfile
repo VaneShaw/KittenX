@@ -41,7 +41,7 @@ target 'KittenX' do
   pod 'SVProgressHUD', '~> 2.2'
   
   # MARK: - 图片选择器（Swift 版本）
-  pod 'YPImagePicker', '~> 5.0'  # 替代 TZImagePickerController
+  pod 'DKImagePickerController', '~> 4.0'  # 纯 Swift 图片选择器，替代 TZImagePickerController
   
   # MARK: - 数据库（Swift 版本）
   pod 'SQLite.swift', '~> 0.15'  # 替代 FMDB
