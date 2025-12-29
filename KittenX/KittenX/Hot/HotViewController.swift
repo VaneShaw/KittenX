@@ -492,11 +492,10 @@ class HotViewController: UIViewController {
                         cancelBlock: {
                             // 取消按钮，不做任何操作
                         },
-                        confirmBlock: {
-                            // TODO: 跳转到充值页面
-                            // let vc = RechargeViewController()
-                            // vc.hidesBottomBarWhenPushed = true
-                            // self.navigationController?.pushViewController(vc, animated: true)
+                        confirmBlock: { [weak self] in
+                            let vc = RechargeViewController()
+                            vc.hidesBottomBarWhenPushed = true
+                            self?.navigationController?.pushViewController(vc, animated: true)
                         },
                         watchAdBlock: {
                             self.showRewardedAdForRecharge(materialId)
@@ -509,8 +508,10 @@ class HotViewController: UIViewController {
                         canShowAd: false,
                         leftCount: 0,
                         cancelBlock: {},
-                        confirmBlock: {
-                            // TODO: 跳转到充值页面
+                        confirmBlock: { [weak self] in
+                            let vc = RechargeViewController()
+                            vc.hidesBottomBarWhenPushed = true
+                            self?.navigationController?.pushViewController(vc, animated: true)
                         },
                         watchAdBlock: nil
                     )

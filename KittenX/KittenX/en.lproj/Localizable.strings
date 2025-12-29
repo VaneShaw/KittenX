@@ -147,6 +147,8 @@
 "请选择充值套餐" = "Please select a recharge package";
 "Recharge Details" = "Details";
 "暂无充值记录" = "No Recharge Records";
+"充值成功" = "Recharge Successful";
+"充值失败" = "Recharge Failed";
 
 // MARK: - Upload Page
 "上传" = "Upload";
@@ -287,3 +289,5 @@
 "删除账号" = "Delete Account";
 "确认删除" = "Confirm Deletion";
 "此操作不可撤销，是否继续？" = "This operation cannot be undone. Do you want to continue?";
+"语言已切换到" = "Language switched to";
+"mine_in_queue" = "In Queue";

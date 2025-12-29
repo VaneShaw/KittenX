@@ -205,21 +205,13 @@ class ProfileViewController: UIViewController {
     }()
     
     /// 生成列表视图控制器
-    lazy var generateListVC: UIViewController = {
-        // TODO: 创建GenerateListViewController后替换
-        // return GenerateListViewController()
-        let vc = UIViewController()
-        vc.view.backgroundColor = .clear
-        return vc
+    lazy var generateListVC: GenerateListViewController = {
+        return GenerateListViewController()
     }()
     
     /// 点赞列表视图控制器
-    lazy var likeListVC: UIViewController = {
-        // TODO: 创建LikeListViewController后替换
-        // return LikeListViewController()
-        let vc = UIViewController()
-        vc.view.backgroundColor = .clear
-        return vc
+    lazy var likeListVC: LikeListViewController = {
+        return LikeListViewController()
     }()
     
     /// 当前Tab索引
@@ -443,8 +435,25 @@ class ProfileViewController: UIViewController {
             make.left.right.bottom.equalToSuperview()
         }
         
-        // TODO: 添加GenerateListViewController和LikeListViewController
-        // pagesScrollView.contentSize = CGSize(width: Screen.width * 2, height: 0)
+        // 添加GenerateListViewController和LikeListViewController
+        addChild(generateListVC)
+        pagesScrollView.addSubview(generateListVC.view)
+        generateListVC.view.snp.makeConstraints { make in
+            make.left.top.bottom.equalToSuperview()
+            make.width.equalTo(Screen.width)
+        }
+        generateListVC.didMove(toParent: self)
+        
+        addChild(likeListVC)
+        pagesScrollView.addSubview(likeListVC.view)
+        likeListVC.view.snp.makeConstraints { make in
+            make.left.equalTo(generateListVC.view.snp.right)
+            make.top.bottom.right.equalToSuperview()
+            make.width.equalTo(Screen.width)
+        }
+        likeListVC.didMove(toParent: self)
+        
+        pagesScrollView.contentSize = CGSize(width: Screen.width * 2, height: 0)
     }
     
     // MARK: - Public Methods
@@ -581,10 +590,9 @@ class ProfileViewController: UIViewController {
     }
     
     @objc private func onSettingsClick() {
-        // TODO: 跳转到设置页面
-        // let vc = SettingsViewController()
-        // vc.hidesBottomBarWhenPushed = true
-        // navigationController?.pushViewController(vc, animated: true)
+        let vc = SettingsViewController()
+        vc.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(vc, animated: true)
     }
     
     @objc private func onSubscribeClick() {
@@ -598,10 +606,9 @@ class ProfileViewController: UIViewController {
         // 设置标记，表示即将进入充值页面
         shouldCheckPaymentAfterRecharge = true
         
-        // TODO: 跳转到充值页面
-        // let vc = RechargeViewController()
-        // vc.hidesBottomBarWhenPushed = true
-        // navigationController?.pushViewController(vc, animated: true)
+        let vc = RechargeViewController()
+        vc.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(vc, animated: true)
     }
     
     @objc private func onUserIdClick() {

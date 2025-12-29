@@ -546,6 +546,36 @@ class AdMobManager: NSObject {
         return true
     }
     
+    /// 获取指定广告位的剩余奖励次数
+    /// - Parameters:
+    ///   - placement: 广告位
+    ///   - success: 成功回调，返回剩余次数
+    ///   - failure: 失败回调
+    func getLeftRewardCount(placement: AdMobPlacement, success: @escaping (Int) -> Void, failure: @escaping (Error) -> Void) {
+        guard let config = getConfig(placement: placement, adType: .rewarded) else {
+            let error = NSError(domain: "AdMobError", code: -1, userInfo: [NSLocalizedDescriptionKey: "没有激励广告配置"])
+            failure(error)
+            return
+        }
+        
+        // 如果配置中没有最大次数限制，返回一个默认值
+        if config.rewardMaxCount <= 0 {
+            success(999) // 返回一个很大的数字，表示无限制
+            return
+        }
+        
+        // 检查缓存
+        if let cachedCount = leftRewardCountCache[placement.rawValue] {
+            success(cachedCount)
+            return
+        }
+        
+        // 如果没有缓存，需要从服务器获取
+        // TODO: 实现从服务器获取剩余次数的逻辑
+        // 暂时返回配置的最大次数
+        success(config.rewardMaxCount)
+    }
+    
     // MARK: - 工具方法
     
     /// 获取根视图控制器

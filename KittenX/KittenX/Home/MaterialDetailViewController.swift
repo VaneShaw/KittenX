@@ -493,11 +493,9 @@ class MaterialDetailViewController: BaseViewController {
                     // 取消按钮，不做任何操作
                 },
                 confirmBlock: { [weak self] in
-                    // TODO: 跳转到充值页面
-                    // let vc = RechargeViewController()
-                    // vc.hidesBottomBarWhenPushed = true
-                    // self?.navigationController?.pushViewController(vc, animated: true)
-                    SVProgressHUD.showInfo(withStatus: LocalString("充值功能开发中"))
+                    let vc = RechargeViewController()
+                    vc.hidesBottomBarWhenPushed = true
+                    self?.navigationController?.pushViewController(vc, animated: true)
                 },
                 watchAdBlock: { [weak self] in
                     self?.showRewardedAdForRecharge(materialId: materialId)
@@ -511,8 +509,9 @@ class MaterialDetailViewController: BaseViewController {
                 leftCount: 0,
                 cancelBlock: {},
                 confirmBlock: { [weak self] in
-                    // TODO: 跳转到充值页面
-                    SVProgressHUD.showInfo(withStatus: LocalString("充值功能开发中"))
+                    let vc = RechargeViewController()
+                    vc.hidesBottomBarWhenPushed = true
+                    self?.navigationController?.pushViewController(vc, animated: true)
                 },
                 watchAdBlock: nil
             )
