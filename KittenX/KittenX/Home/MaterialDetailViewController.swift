@@ -459,8 +459,9 @@ class MaterialDetailViewController: BaseViewController {
         
         // 检查是否是VIP专用素材
         if model.isOnlyVip {
-            // 检查用户是否是VIP
-            if let userInfo = UserManager.shared.getCurrentUserInfo(), userInfo.isVipUser {
+            // 检查用户是否是VIP（UserInfoManager.getInstance(this).isVip()）
+            let isVip = UserInfoManager.shared.isVip()
+            if isVip {
                 // 是VIP，继续流程
                 proceedToImagePicker(materialId: materialId)
             } else {
@@ -523,7 +524,7 @@ class MaterialDetailViewController: BaseViewController {
     private func showRewardedAdForRecharge(materialId: Int) {
         AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
             // 奖励发放成功，更新用户信息并显示获得奖励弹窗
-            UserManager.shared.refreshCurrentUserInfo(success: { _ in
+            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
                 // TODO: 显示获得奖励弹窗
                 // SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
                 SVProgressHUD.showSuccess(withStatus: String(format: LocalString("获得 %d 金币"), coins))

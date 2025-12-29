@@ -161,19 +161,18 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     private func refreshUserInfoIfNeeded() {
-        // TODO: 创建UserInfoManager后实现
         // 检查本地是否有用户信息，如果没有则刷新
-        // let userInfo = UserInfoManager.shared.getCurrentUserInfo()
-        // if userInfo == nil {
-        //     KittenXLog("本地无用户信息，开始刷新")
-        //     UserInfoManager.shared.refreshCurrentUserInfo(success: { userInfo in
-        //         KittenXLog("刷新用户信息成功: \(userInfo.nickname)")
-        //     }, failure: { error in
-        //         KittenXError("刷新用户信息失败: \(error.localizedDescription)")
-        //     })
-        // } else {
-        //     KittenXLog("本地已有用户信息: \(userInfo.nickname)")
-        // }
+        let userInfo = UserInfoManager.shared.getCurrentUserInfo()
+        if userInfo == nil {
+            KittenXLog("[SceneDelegate] 本地无用户信息，开始刷新")
+            UserInfoManager.shared.refreshCurrentUserInfo(success: { userInfo in
+                KittenXLog("[SceneDelegate] 刷新用户信息成功: \(userInfo.nickname ?? "")")
+            }, failure: { error in
+                KittenXError("[SceneDelegate] 刷新用户信息失败: \(error.localizedDescription)")
+            })
+        } else {
+            KittenXLog("[SceneDelegate] 本地已有用户信息: \(userInfo?.nickname ?? "")")
+        }
     }
     
     func sceneDidDisconnect(_ scene: UIScene) {

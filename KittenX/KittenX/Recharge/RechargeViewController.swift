@@ -387,12 +387,8 @@ class RechargeViewController: BaseViewController {
     // MARK: - Update UI
     
     private func updateBalance() {
-        if let userInfo = UserManager.shared.getCurrentUserInfo() {
-            let coinsValue = userInfo.coinsBalance
-            balanceLabel.text = "\(coinsValue)"
-        } else {
-            balanceLabel.text = "0"
-        }
+        let coinsValue = UserInfoManager.shared.getSurplusMxdDiamond()
+        balanceLabel.text = "\(coinsValue)"
     }
     
     private func updatePackagesUI() {
@@ -633,7 +629,7 @@ class RechargeViewController: BaseViewController {
     @objc private func watchAdButtonTapped() {
         AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
             // 奖励发放成功，更新用户信息和余额显示
-            UserManager.shared.refreshCurrentUserInfo(success: { userInfo in
+            UserInfoManager.shared.refreshCurrentUserInfo(success: { userInfo in
                 DispatchQueue.main.async {
                     self?.updateBalance()
                     self?.updateWatchAdButtonState()
@@ -685,7 +681,7 @@ class RechargeViewController: BaseViewController {
     }
     
     private func refreshUserInfoAndBalance() {
-        UserManager.shared.refreshCurrentUserInfo(success: { [weak self] userInfo in
+        UserInfoManager.shared.refreshCurrentUserInfo(success: { [weak self] userInfo in
             DispatchQueue.main.async {
                 self?.updateBalance()
             }

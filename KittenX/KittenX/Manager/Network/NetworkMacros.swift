@@ -13,14 +13,14 @@ struct APIVersion {
     static let versionV2 = "v2"
 }
 
-// MARK: - API基础地址（需要从HostEnvironmentManager获取）
+// MARK: - API基础地址（从HostEnvironmentManager获取）
 struct APIBaseURL {
-    // 注意：实际URL需要从HostEnvironmentManager获取，这里先定义结构
+    /// 获取基础URL
     static func baseURL() -> String {
-        // TODO: 从HostEnvironmentManager获取
-        return "https://api.kittenx.ai"
+        return HostEnvironmentManager.shared.currentBaseURL
     }
     
+    /// 获取V2版本的基础URL
     static func baseURLV2() -> String {
         return "\(baseURL())/\(APIVersion.versionV2)"
     }

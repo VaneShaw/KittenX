@@ -143,7 +143,7 @@ class PaymentExceptionHandler: NSObject {
                 PaymentOrderCacheManager.shared.clearPendingOrder(transactionId: transactionId)
                 
                 // 刷新用户信息
-                UserManager.shared.refreshCurrentUserInfo(success: { _ in
+                UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
                     KittenXLog("PaymentExceptionHandler: User info refreshed after payment verification")
                 }, failure: { error in
                     KittenXError("PaymentExceptionHandler: Failed to refresh user info: \(error.localizedDescription)")

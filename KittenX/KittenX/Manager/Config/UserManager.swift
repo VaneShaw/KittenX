@@ -34,28 +34,27 @@ class UserManager {
     ///   - tokenType: token类型
     ///   - expiresIn: 过期时间（秒）
     func saveUserTokens(accessToken: String, refreshToken: String, tokenType: String, expiresIn: Int) {
-        guard !accessToken.isEmpty && !refreshToken.isEmpty else {
-            KittenXError("Token信息不完整，保存失败")
-            return
+        if !accessToken.isEmpty && !refreshToken.isEmpty {
+            let defaults = UserDefaults.standard
+            
+            // 保存访问token
+            defaults.set(accessToken, forKey: kAccessTokenKey)
+            
+            // 保存刷新token
+            defaults.set(refreshToken, forKey: kRefreshTokenKey)
+            
+            // 保存token类型
+            defaults.set(tokenType.isEmpty ? "bearer" : tokenType, forKey: kTokenTypeKey)
+            
+            // 保存过期时间
+            let expireTime = Date().timeIntervalSince1970 + Double(expiresIn)
+            defaults.set(expireTime, forKey: kTokenExpireTimeKey)
+            
+            defaults.synchronize()
+            KittenXLog("[UserManager] 保存用户token信息成功")
+        } else {
+            KittenXError("[UserManager] Token信息不完整，保存失败")
         }
-        
-        let defaults = UserDefaults.standard
-        
-        // 保存访问token
-        defaults.set(accessToken, forKey: kAccessTokenKey)
-        
-        // 保存刷新token
-        defaults.set(refreshToken, forKey: kRefreshTokenKey)
-        
-        // 保存token类型
-        defaults.set(tokenType.isEmpty ? "bearer" : tokenType, forKey: kTokenTypeKey)
-        
-        // 保存过期时间
-        let expireTime = Date().timeIntervalSince1970 + Double(expiresIn)
-        defaults.set(expireTime, forKey: kTokenExpireTimeKey)
-        
-        defaults.synchronize()
-        KittenXLog("保存用户token信息成功")
     }
     
     /// 获取访问token
@@ -63,10 +62,10 @@ class UserManager {
     func getAccessToken() -> String? {
         let token = UserDefaults.standard.string(forKey: kAccessTokenKey)
         if let token = token, !token.isEmpty {
-            KittenXLog("获取访问token成功")
+            KittenXLog("[UserManager] 获取访问token成功")
             return token
         } else {
-            KittenXLog("访问token不存在")
+            KittenXLog("[UserManager] 访问token不存在")
             return nil
         }
     }
@@ -76,10 +75,10 @@ class UserManager {
     func getRefreshToken() -> String? {
         let token = UserDefaults.standard.string(forKey: kRefreshTokenKey)
         if let token = token, !token.isEmpty {
-            KittenXLog("获取刷新token成功")
+            KittenXLog("[UserManager] 获取刷新token成功")
             return token
         } else {
-            KittenXLog("刷新token不存在")
+            KittenXLog("[UserManager] 刷新token不存在")
             return nil
         }
     }
@@ -96,12 +95,13 @@ class UserManager {
         let expireTime = UserDefaults.standard.double(forKey: kTokenExpireTimeKey)
         let currentTime = Date().timeIntervalSince1970
         
+        // 直接判断是否过期（与安卓版本保持一致）
         let expired = currentTime >= expireTime
         
         if expired {
-            KittenXLog("Token已过期")
+            KittenXLog("[UserManager] Token已过期")
         } else {
-            KittenXLog("Token未过期")
+            KittenXLog("[UserManager] Token未过期")
         }
         
         return expired
@@ -124,7 +124,7 @@ class UserManager {
         let parameters = ["refresh_token": refreshToken]
         
         NetworkManager.shared.POST(UserAPI.refreshToken, parameters: parameters, success: { responseObject in
-            KittenXLog("刷新token成功: \(responseObject)")
+            KittenXLog("[UserManager] 刷新token成功: \(responseObject)")
             
             // 解析新的token信息
             guard let dict = responseObject as? [String: Any],
@@ -147,7 +147,7 @@ class UserManager {
             
             success()
         }, failure: { error in
-            KittenXError("刷新token失败: \(error.localizedDescription)")
+            KittenXError("[UserManager] 刷新token失败: \(error.localizedDescription)")
             failure(error)
         })
     }
@@ -160,7 +160,7 @@ class UserManager {
         defaults.removeObject(forKey: kTokenTypeKey)
         defaults.removeObject(forKey: kTokenExpireTimeKey)
         defaults.synchronize()
-        KittenXLog("清除用户token成功")
+        KittenXLog("[UserManager] 清除用户token成功")
     }
     
     /// 检查用户是否已登录
@@ -177,34 +177,34 @@ class UserManager {
     /// 保存用户信息
     /// - Parameter userInfo: 用户信息字典
     func saveUserInfo(_ userInfo: [String: Any]) {
-        guard !userInfo.isEmpty else {
-            KittenXError("用户信息为空或格式错误，保存失败")
-            return
-        }
-        
-        // 使用JSON序列化保存
-        if let userInfoData = try? JSONSerialization.data(withJSONObject: userInfo, options: []) {
-            UserDefaults.standard.set(userInfoData, forKey: kUserInfoKey)
-            UserDefaults.standard.synchronize()
-            KittenXLog("保存用户信息成功: \(userInfo)")
+        if !userInfo.isEmpty {
+            // 使用NSKeyedArchiver保存（与OC版本一致）
+            if let userInfoData = try? NSKeyedArchiver.archivedData(withRootObject: userInfo, requiringSecureCoding: false) {
+                UserDefaults.standard.set(userInfoData, forKey: kUserInfoKey)
+                UserDefaults.standard.synchronize()
+                KittenXLog("[UserManager] 保存用户信息成功: \(userInfo)")
+            } else {
+                KittenXError("[UserManager] 用户信息序列化失败")
+            }
         } else {
-            KittenXError("用户信息序列化失败")
+            KittenXError("[UserManager] 用户信息为空或格式错误，保存失败")
         }
     }
     
     /// 获取用户信息
     /// - Returns: 用户信息字典
     func getUserInfo() -> [String: Any]? {
-        guard let userInfoData = UserDefaults.standard.data(forKey: kUserInfoKey) else {
-            KittenXLog("用户信息不存在")
+        guard let userInfoData = UserDefaults.standard.object(forKey: kUserInfoKey) as? Data else {
+            KittenXLog("[UserManager] 用户信息不存在或格式错误")
             return nil
         }
         
-        if let userInfo = try? JSONSerialization.jsonObject(with: userInfoData, options: []) as? [String: Any] {
-            KittenXLog("获取用户信息成功")
+        // 使用NSKeyedUnarchiver解码（与OC版本一致）
+        if let userInfo = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(userInfoData) as? [String: Any] {
+            KittenXLog("[UserManager] 获取用户信息成功")
             return userInfo
         } else {
-            KittenXError("用户信息格式错误")
+            KittenXLog("[UserManager] 用户信息不存在或格式错误")
             return nil
         }
     }
@@ -213,7 +213,7 @@ class UserManager {
     func clearUserInfo() {
         UserDefaults.standard.removeObject(forKey: kUserInfoKey)
         UserDefaults.standard.synchronize()
-        KittenXLog("清除用户信息成功")
+        KittenXLog("[UserManager] 清除用户信息成功")
     }
     
     /// 用户登出
@@ -225,10 +225,13 @@ class UserManager {
         // 清除用户信息
         clearUserInfo()
         
+        // 清除用户详细信息
+        UserInfoManager.shared.clearUserInfo()
+        
         // 清除网络认证
         NetworkManager.shared.clearAuth()
         
-        KittenXLog("用户登出完成")
+        KittenXLog("[UserManager] 用户登出完成")
     }
     
     /// 用户登出（调用后端接口）
@@ -239,14 +242,14 @@ class UserManager {
     func logoutWithSuccess(_ success: @escaping () -> Void, failure: @escaping (Error) -> Void) {
         // 先调用退出登录接口
         NetworkManager.shared.POST(UserAPI.logout, parameters: nil, success: { responseObject in
-            KittenXLog("退出登录接口调用成功: \(responseObject)")
+            KittenXLog("[UserManager] 退出登录接口调用成功: \(responseObject)")
             
             // 只有接口调用成功，才清除本地数据
             self.logout()
             
             success()
         }, failure: { error in
-            KittenXError("退出登录接口调用失败: \(error.localizedDescription)")
+            KittenXError("[UserManager] 退出登录接口调用失败: \(error.localizedDescription)")
             
             // 接口调用失败，不清除本地数据，只回调失败
             failure(error)
@@ -272,10 +275,10 @@ class UserManager {
         // 快速登录接口使用Basic认证
         NetworkManager.shared.setBasicAuth()
         
-        KittenXLog("快速登录请求参数: \(parameters)")
+        KittenXLog("[UserManager] 快速登录请求参数: \(parameters)")
         
         NetworkManager.shared.POST(UserAPI.loginQuick, parameters: parameters, success: { responseObject in
-            KittenXLog("快速登录成功: \(responseObject)")
+            KittenXLog("[UserManager] 快速登录成功: \(responseObject)")
             
             // 解析token信息
             guard let dict = responseObject as? [String: Any],
@@ -287,64 +290,8 @@ class UserManager {
             
             success(data)
         }, failure: { error in
-            KittenXError("快速登录失败: \(error.localizedDescription)")
+            KittenXError("[UserManager] 快速登录失败: \(error.localizedDescription)")
             failure(error)
-        })
-    }
-    
-    // MARK: - Current User Info
-    
-    /// 获取当前用户信息（UserInfoModel）
-    /// - Returns: 用户信息模型，如果不存在返回nil
-    func getCurrentUserInfo() -> UserInfoModel? {
-        guard let userInfoDict = getUserInfo() else {
-            return nil
-        }
-        
-        // 将字典转换为UserInfoModel
-        // 由于UserInfoModel实现了Codable，我们可以使用JSONDecoder
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: userInfoDict, options: []),
-              let userInfo = try? JSONDecoder().decode(UserInfoModel.self, from: jsonData) else {
-            KittenXError("用户信息解析失败")
-            return nil
-        }
-        
-        return userInfo
-    }
-    
-    /// 刷新当前用户信息
-    /// - Parameters:
-    ///   - success: 成功回调，返回UserInfoModel
-    ///   - failure: 失败回调
-    func refreshCurrentUserInfo(success: @escaping (UserInfoModel) -> Void, failure: ((Error) -> Void)?) {
-        NetworkManager.shared.GET(UserAPI.userInfo, parameters: nil, success: { [weak self] responseObject in
-            guard let self = self else { return }
-            
-            guard let dict = responseObject as? [String: Any],
-                  let code = dict["code"] as? Int,
-                  code == 0,
-                  let data = dict["data"] as? [String: Any] else {
-                let error = NSError(domain: "UserInfoError", code: -1001, userInfo: [NSLocalizedDescriptionKey: "获取用户信息失败"])
-                failure?(error)
-                return
-            }
-            
-            // 保存用户信息
-            self.saveUserInfo(data)
-            
-            // 解析为UserInfoModel
-            guard let jsonData = try? JSONSerialization.data(withJSONObject: data, options: []),
-                  let userInfo = try? JSONDecoder().decode(UserInfoModel.self, from: jsonData) else {
-                let error = NSError(domain: "UserInfoError", code: -1002, userInfo: [NSLocalizedDescriptionKey: "用户信息解析失败"])
-                failure?(error)
-                return
-            }
-            
-            KittenXLog("刷新用户信息成功")
-            success(userInfo)
-        }, failure: { error in
-            KittenXError("刷新用户信息失败: \(error.localizedDescription)")
-            failure?(error)
         })
     }
 }

@@ -490,7 +490,7 @@ class SubscriptionViewController: BaseViewController {
         }
         
         // 检查用户是否是VIP，如果是VIP就不弹窗
-        if let userInfo = UserManager.shared.getCurrentUserInfo(), userInfo.isVipUser {
+        if UserInfoManager.shared.isVip() {
             return
         }
         
@@ -682,7 +682,7 @@ extension SubscriptionViewController: ApplePayManagerDelegate {
         SVProgressHUD.showSuccess(withStatus: LocalString("订阅成功"))
         
         // 刷新用户信息
-        UserManager.shared.refreshCurrentUserInfo(success: { _ in
+        UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
             // 刷新完成
         }, failure: nil)
         

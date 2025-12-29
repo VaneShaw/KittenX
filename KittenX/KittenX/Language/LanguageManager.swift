@@ -135,16 +135,33 @@ class LanguageManager {
             return defaultValue.isEmpty ? "" : defaultValue
         }
         
-        // 获取当前语言的本地化字符串
-        let bundle = currentLanguageBundle()
-        let localizedString = NSLocalizedString(key, tableName: nil, bundle: bundle, value: defaultValue, comment: "")
-        
-        if !localizedString.isEmpty && localizedString != key {
-            return localizedString
+        // 使用LocalizationFileManager获取本地化字符串
+        return getLocalizedString(forKey: key, language: currentLanguage)
+    }
+    
+    /// 获取本地化字符串（私有方法，与OC版本一致）
+    /// - Parameters:
+    ///   - key: 中文key
+    ///   - language: 语言类型
+    /// - Returns: 本地化字符串
+    private func getLocalizedString(forKey key: String, language: LanguageType) -> String {
+        // 首先尝试从缓存获取
+        let fileManager = LocalizationFileManager.shared
+        if let cachedTranslations = fileManager.getCachedTranslations(for: language),
+           let translation = cachedTranslations[key] {
+            return translation
         }
         
-        // 如果没有找到，返回默认值（中文key）
-        return defaultValue.isEmpty ? key : defaultValue
+        // 如果缓存中没有，从文件加载
+        let fileTranslations = fileManager.loadTranslationsFromFile(for: language)
+        if let translation = fileTranslations[key] {
+            // 缓存翻译数据
+            fileManager.cacheTranslations(fileTranslations, for: language)
+            return translation
+        }
+        
+        // 如果找不到翻译，直接返回 key 本身
+        return key
     }
     
     // MARK: - 语言信息

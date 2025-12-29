@@ -410,7 +410,7 @@ class UploadingViewController: BaseViewController {
         self.dashedBorderLayer = dashedBorder
         
         // 根据用户VIP状态显示/隐藏VIP按钮
-        let isVip = UserManager.shared.getCurrentUserInfo()?.isVipUser ?? false
+        let isVip = UserInfoManager.shared.isVip()
         vipButton.isHidden = isVip
         
         buttonsContainer.addSubview(vipButton)

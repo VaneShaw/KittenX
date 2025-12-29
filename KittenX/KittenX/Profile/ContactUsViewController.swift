@@ -434,8 +434,8 @@ class ContactUsViewController: BaseViewController {
                 return
             }
             
-            ImageUploadManager.shared.uploadImageToS3(
-                image: image,
+            AWSUploader.shared.uploadImage(
+                image,
                 poolId: poolId,
                 region: region,
                 bucket: bucket,

@@ -739,7 +739,7 @@ extension SubscribeDialog: ApplePayManagerDelegate {
         dismiss()
         
         // 刷新用户信息
-        UserManager.shared.refreshCurrentUserInfo(success: { _ in
+        UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
             // 刷新完成
         }, failure: nil)
         

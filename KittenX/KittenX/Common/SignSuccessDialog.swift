@@ -254,12 +254,13 @@ class SignSuccessDialog: UIView {
         
         // 展示激励广告
         AdMobManager.shared.showRewardedAd(placement: .signIn, success: { [weak self] coins in
-            // 奖励发放成功，更新用户信息并显示新弹窗
-            // TODO: 刷新用户信息
-            // 先关闭当前弹窗
-            self?.dismiss()
-            // 显示获得金币弹窗
-            SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
+            // 奖励发放成功，更新用户信息并显示新弹窗（显示获得金币弹窗）
+            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
+                // 先关闭当前弹窗
+                self?.dismiss()
+                // 显示获得金币弹窗
+                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
+            }, failure: nil)
         }, failure: { [weak self] error in
             KittenXLog("展示激励广告失败: \(error.localizedDescription)")
             // 广告展示失败，重新显示弹窗

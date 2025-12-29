@@ -185,6 +185,7 @@ class SettingsViewController: BaseViewController {
         
         // 清除用户信息（UserInfoManager.getInstance(this).clearUserInfo()）
         // UserManager的logout方法已经包含了清除用户信息的逻辑
+        UserInfoManager.shared.clearUserInfo()
     }
     
     /// 退出登录按钮点击事件

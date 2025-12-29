@@ -460,7 +460,7 @@ class ProfileViewController: UIViewController {
     
     /// 刷新用户信息（每次进入页面时调用）
     func refreshUserInfo() {
-        UserManager.shared.refreshCurrentUserInfo(success: { [weak self] userInfo in
+        UserInfoManager.shared.refreshCurrentUserInfo(success: { [weak self] userInfo in
             guard let self = self else { return }
             self.userInfo = userInfo
             self.updateUserInfoUI()
@@ -627,10 +627,10 @@ class ProfileViewController: UIViewController {
         resetAvatarTapTimer()
         if avatarTapCount >= 5 {
             resetAvatarTapState()
-            // TODO: 跳转到环境切换页面
-            // let vc = HostEnvironmentSwitchViewController()
-            // vc.hidesBottomBarWhenPushed = true
-            // navigationController?.pushViewController(vc, animated: true)
+            // 跳转到环境切换页面
+            let vc = HostEnvironmentSwitchViewController()
+            vc.hidesBottomBarWhenPushed = true
+            navigationController?.pushViewController(vc, animated: true)
         }
     }
     

@@ -44,10 +44,10 @@ class HotViewController: UIViewController {
     
     /// 底部素材列表
     lazy var materialCollectionView: UICollectionView = {
-        let layout = UICollectionViewFlowLayout()
+        let layout = BottomAlignedCollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = 0 // 水平滚动时，行间距为0（因为只有一行）
-        layout.minimumInteritemSpacing = 10 // 水平滚动时，item间距为10
+        layout.minimumInteritemSpacing = 10 // 水平滚动时，item间距为10（图片之间的间距）
         layout.sectionInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
         
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
@@ -526,7 +526,7 @@ class HotViewController: UIViewController {
     private func showRewardedAdForRecharge(_ materialId: Int) {
         AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
             // 奖励发放成功，更新用户信息并显示获得奖励弹窗
-            UserManager.shared.refreshCurrentUserInfo(success: { _ in
+            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
                 // TODO: 显示获得奖励弹窗
                 // SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
             }, failure: nil)
