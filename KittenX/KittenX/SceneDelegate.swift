@@ -24,8 +24,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // SubscriptionViewController.resetSessionDialogFlag()
         
         // 初始化支付异常处理（处理未完成的交易）
-        // TODO: 创建PaymentExceptionHandler后取消注释
-        // PaymentExceptionHandler.shared.initialize()
+        PaymentExceptionHandler.shared.initialize()
         
         // 初始化 Adjust SDK 和 Facebook SDK（如果还没初始化）
         // 注意：打开事件（eventName=open）会在 AdjustManager 初始化完成后自动通过 /server/addAdjustEvent 接口上报
@@ -124,8 +123,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             
             // 检查并恢复未完成的订单（与安卓版本保持一致）
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                // TODO: 创建PaymentExceptionHandler后取消注释
-                // PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
+                PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
             }
             
             // 刷新用户信息

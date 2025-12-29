@@ -352,7 +352,7 @@ class GenerateListCell: UITableViewCell {
         
         // 加载图片
         if !createTask.imageUrl.isEmpty, let url = URL(string: createTask.imageUrl) {
-            coverImageView.sd_setImage(with: url, placeholderImage: nil, options: .retryFailed) { [weak self] image, error, _, _ in
+            coverImageView.sd_setImage(with: url, placeholderImage: VectorImageHelper.defaultLoadingImage(), options: .retryFailed) { [weak self] image, error, _, _ in
                 if error != nil {
                     self?.setFailureImage()
                 } else {

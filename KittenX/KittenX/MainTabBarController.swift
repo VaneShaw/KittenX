@@ -174,9 +174,9 @@ extension MainTabBarController: UITabBarControllerDelegate {
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
         // 检查是否从订阅页（index 2）切换到我的页面（index 3）
         if previousSelectedIndex == 2 && tabBarController.selectedIndex == 3 {
-            // TODO: 创建PaymentExceptionHandler后实现内购检测
-            // PaymentExceptionHandler.shared.initialize()
-            // PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
+            // 实现内购检测
+            PaymentExceptionHandler.shared.initialize()
+            PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
         }
         
         // 更新previousSelectedIndex

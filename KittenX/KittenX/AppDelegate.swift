@@ -44,8 +44,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         SVProgressHUDConfig.configureSVProgressHUD()
         
         // 初始化支付异常处理（处理未完成的交易）
-        // TODO: 创建PaymentExceptionHandler后取消注释
-        // PaymentExceptionHandler.shared.initialize()
+        PaymentExceptionHandler.shared.initialize()
         
         // 初始化 Firebase（必须在所有其他初始化之前）
         FirebaseApp.configure()

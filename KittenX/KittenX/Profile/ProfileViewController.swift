@@ -253,9 +253,9 @@ class ProfileViewController: UIViewController {
         // 如果从充值页面返回，调用内购检测
         if shouldCheckPaymentAfterRecharge {
             shouldCheckPaymentAfterRecharge = false
-            // TODO: 调用内购检测
-            // PaymentExceptionHandler.shared.initialize()
-            // PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
+            // 调用内购检测
+            PaymentExceptionHandler.shared.initialize()
+            PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
         }
     }
     
@@ -583,10 +583,9 @@ class ProfileViewController: UIViewController {
     // MARK: - Button Actions
     
     @objc private func onServiceClick() {
-        // TODO: 跳转到联系客服页面
-        // let vc = ContactUsViewController()
-        // vc.hidesBottomBarWhenPushed = true
-        // navigationController?.pushViewController(vc, animated: true)
+        let vc = ContactUsViewController()
+        vc.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(vc, animated: true)
     }
     
     @objc private func onSettingsClick() {

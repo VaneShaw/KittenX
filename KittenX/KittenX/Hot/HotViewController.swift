@@ -238,7 +238,7 @@ class HotViewController: UIViewController {
         currentBackgroundMaterial = material
         
         // 使用SDWebImage加载图片
-        backgroundImageView.sd_setImage(with: url, placeholderImage: UIImage(named: "icon_mine_default_image"), options: [.retryFailed, .scaleDownLargeImages], completed: { [weak self] image, error, cacheType, imageURL in
+        backgroundImageView.sd_setImage(with: url, placeholderImage: VectorImageHelper.defaultLoadingImage(), options: [.retryFailed, .scaleDownLargeImages], completed: { [weak self] image, error, cacheType, imageURL in
             guard let self = self else { return }
             if let error = error {
                 KittenXError("updateBackgroundImage: 图片加载失败，URL: \(imageURL?.absoluteString ?? ""), Error: \(error.localizedDescription)")

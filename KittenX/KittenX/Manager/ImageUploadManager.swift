@@ -129,7 +129,23 @@ class ImageUploadManager {
         }
     }
     
-    /// 上传到AWS S3
+    /// 上传到AWS S3（公开方法，用于直接上传，类似AWSUploader）
+    /// - Parameters:
+    ///   - image: 要上传的图片
+    ///   - poolId: Cognito身份池ID
+    ///   - region: AWS区域
+    ///   - bucket: S3存储桶名称
+    ///   - filePathName: 上传后S3路径
+    ///   - progress: 进度回调（可选）
+    ///   - success: 成功回调（fullUrl, relativePath）
+    ///   - failure: 失败回调
+    func uploadImageToS3(image: UIImage, poolId: String, region: String, bucket: String, filePathName: String, progress: ((Int) -> Void)?, success: @escaping (String, String) -> Void, failure: @escaping ImageUploadFailureBlock) {
+        uploadToS3(image: image, poolId: poolId, region: region, bucket: bucket, filePathName: filePathName, progress: { progressValue, _ in
+            progress?(Int(progressValue * 100))
+        }, success: success, failure: failure)
+    }
+    
+    /// 上传到AWS S3（内部方法）
     private func uploadToS3(image: UIImage, poolId: String, region: String, bucket: String, filePathName: String, progress: ImageUploadProgressBlock?, success: @escaping (String, String) -> Void, failure: @escaping ImageUploadFailureBlock) {
         KittenXLog("开始上传到AWS S3，poolId: \(poolId), region: \(region), bucket: \(bucket), filePathName: \(filePathName)")
         

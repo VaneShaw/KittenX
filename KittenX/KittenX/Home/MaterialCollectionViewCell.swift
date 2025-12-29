@@ -178,7 +178,7 @@ class MaterialCollectionViewCell: UICollectionViewCell {
         
         // 加载图片
         if let url = URL(string: model.materialUrl) {
-            imageView.sd_setImage(with: url, placeholderImage: nil, options: .retryFailed) { [weak self] image, error, _, _ in
+            imageView.sd_setImage(with: url, placeholderImage: VectorImageHelper.defaultLoadingImage(), options: .retryFailed) { [weak self] image, error, _, _ in
                 if error != nil {
                     self?.imageView.image = UIImage(named: "image_error_ic")
                     self?.imageView.backgroundColor = UIColor.hex(0x1D2B2C)
