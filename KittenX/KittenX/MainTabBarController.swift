@@ -63,30 +63,31 @@ class MainTabBarController: UITabBarController {
     }
     
     private func setupViewControllers() {
-        // TODO: 创建以下ViewController后取消注释
         // 创建首页控制器并包裹导航
-        // let homeVC = HomeViewController()
-        // let homeNav = UINavigationController(rootViewController: homeVC)
-        // homeNav.setNavigationBarHidden(true, animated: false)
-        // let homeDefaultImage = UIImage(named: "tabbar_home_default")?.withRenderingMode(.alwaysOriginal)
-        // let homeSelectedImage = UIImage(named: "tabbar_home_selected")?.withRenderingMode(.alwaysOriginal)
-        // homeNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(homeDefaultImage), selectedImage: resizeTabBarImage(homeSelectedImage))
+        let homeVC = HomeViewController()
+        let homeNav = UINavigationController(rootViewController: homeVC)
+        homeNav.setNavigationBarHidden(true, animated: false)
+        let homeDefaultImage = UIImage(named: "tabbar_home_default")?.withRenderingMode(.alwaysOriginal)
+        let homeSelectedImage = UIImage(named: "tabbar_home_selected")?.withRenderingMode(.alwaysOriginal)
+        homeNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(homeDefaultImage), selectedImage: resizeTabBarImage(homeSelectedImage))
         
         // 创建热门控制器并包裹导航
-        // let hotVC = HotViewController()
-        // let hotNav = UINavigationController(rootViewController: hotVC)
-        // hotNav.setNavigationBarHidden(true, animated: false)
-        // let hotDefaultImage = UIImage(named: "tabbar_hot_default")?.withRenderingMode(.alwaysOriginal)
-        // let hotSelectedImage = UIImage(named: "tabbar_hot_selected")?.withRenderingMode(.alwaysOriginal)
-        // hotNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(hotDefaultImage), selectedImage: resizeTabBarImage(hotSelectedImage))
+        let hotVC = HotViewController()
+        let hotNav = UINavigationController(rootViewController: hotVC)
+        hotNav.setNavigationBarHidden(true, animated: false)
+        let hotDefaultImage = UIImage(named: "tabbar_hot_default")?.withRenderingMode(.alwaysOriginal)
+        let hotSelectedImage = UIImage(named: "tabbar_hot_selected")?.withRenderingMode(.alwaysOriginal)
+        hotNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(hotDefaultImage), selectedImage: resizeTabBarImage(hotSelectedImage))
         
         // 创建订阅控制器并包裹导航
-        // let subscriptionVC = SubscriptionViewController()
-        // let subNav = UINavigationController(rootViewController: subscriptionVC)
-        // subNav.setNavigationBarHidden(true, animated: false)
-        // let subDefaultImage = UIImage(named: "tabbar_Subscribe_default")?.withRenderingMode(.alwaysOriginal)
-        // let subSelectedImage = UIImage(named: "tabbar_Subscribe_selected")?.withRenderingMode(.alwaysOriginal)
-        // subNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(subDefaultImage), selectedImage: resizeTabBarImage(subSelectedImage))
+        let subscriptionVC = SubscriptionViewController()
+        let subNav = UINavigationController(rootViewController: subscriptionVC)
+        subNav.setNavigationBarHidden(true, animated: false)
+        let subDefaultImage = UIImage(named: "tabbar_Subscribe_default")?.withRenderingMode(.alwaysOriginal)
+        let subSelectedImage = UIImage(named: "tabbar_Subscribe_selected")?.withRenderingMode(.alwaysOriginal)
+        subNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(subDefaultImage), selectedImage: resizeTabBarImage(subSelectedImage))
+        
+        // TODO: 创建以下ViewController后取消注释
         
         // 创建我的控制器并包裹导航
         // let profileVC = ProfileViewController()
@@ -96,17 +97,19 @@ class MainTabBarController: UITabBarController {
         // let mineSelectedImage = UIImage(named: "tabbar_mine_selected")?.withRenderingMode(.alwaysOriginal)
         // profileNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(mineDefaultImage), selectedImage: resizeTabBarImage(mineSelectedImage))
         
-        // 设置视图控制器数组
-        // viewControllers = [homeNav, hotNav, subNav, profileNav]
+        // 创建我的控制器并包裹导航
+        let profileVC = ProfileViewController()
+        let profileNav = UINavigationController(rootViewController: profileVC)
+        profileNav.setNavigationBarHidden(true, animated: false)
+        let mineDefaultImage = UIImage(named: "tabbar_mine_default")?.withRenderingMode(.alwaysOriginal)
+        let mineSelectedImage = UIImage(named: "tabbar_mine_selected")?.withRenderingMode(.alwaysOriginal)
+        profileNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(mineDefaultImage), selectedImage: resizeTabBarImage(mineSelectedImage))
+        
+        // 设置视图控制器数组（所有Tab页面）
+        viewControllers = [homeNav, hotNav, subNav, profileNav]
         
         // 默认选中首页
-        // selectedIndex = 0
-        
-        // 临时占位：创建一个占位视图控制器用于测试
-        let placeholderVC = UIViewController()
-        placeholderVC.view.backgroundColor = .black
-        placeholderVC.tabBarItem = UITabBarItem(title: "占位", image: nil, selectedImage: nil)
-        viewControllers = [UINavigationController(rootViewController: placeholderVC)]
+        selectedIndex = 0
     }
     
     /// 调整TabBar图标大小

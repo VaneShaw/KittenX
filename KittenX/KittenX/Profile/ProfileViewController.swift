@@ -1,0 +1,653 @@
+//
+//  ProfileViewController.swift
+//  KittenX
+//
+//  Created by Assistant on 2025/12/17.
+//
+
+import UIKit
+import SnapKit
+import SDWebImage
+import SVProgressHUD
+
+/// 个人中心视图控制器
+class ProfileViewController: UIViewController {
+    
+    /// 顶部区域
+    lazy var headerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        return view
+    }()
+    
+    /// 设置按钮
+    lazy var settingsButton: UIButton = {
+        let button = UIButton(type: .custom)
+        button.setImage(UIImage(named: "icon_mine_set_default"), for: .normal)
+        button.accessibilityLabel = LocalString("设置")
+        button.addTarget(self, action: #selector(onSettingsClick), for: .touchUpInside)
+        return button
+    }()
+    
+    /// 服务按钮
+    lazy var serviceButton: UIButton = {
+        let button = UIButton(type: .custom)
+        button.setImage(UIImage(named: "icon_mine_service_default"), for: .normal)
+        button.accessibilityLabel = LocalString("客服")
+        button.addTarget(self, action: #selector(onServiceClick), for: .touchUpInside)
+        return button
+    }()
+    
+    /// 头像
+    lazy var avatarImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "icon_mine_default_image")
+        imageView.contentMode = .scaleAspectFill
+        imageView.layer.cornerRadius = 37.5
+        imageView.layer.masksToBounds = true
+        imageView.isUserInteractionEnabled = true
+        let tap = UITapGestureRecognizer(target: self, action: #selector(onAvatarImageTapped))
+        imageView.addGestureRecognizer(tap)
+        return imageView
+    }()
+    
+    /// 昵称
+    lazy var nicknameLabel: UILabel = {
+        let label = UILabel()
+        label.text = LocalString("生成")
+        label.textColor = .white
+        label.font = UIFont.regular(18)
+        return label
+    }()
+    
+    /// 用户ID
+    lazy var userIdLabel: UILabel = {
+        let label = UILabel()
+        label.text = String(format: LocalString("ID:%@"), "")
+        label.textColor = UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0) // #999999
+        label.font = UIFont.regular(13)
+        label.isUserInteractionEnabled = true
+        let tap = UITapGestureRecognizer(target: self, action: #selector(onUserIdClick))
+        label.addGestureRecognizer(tap)
+        return label
+    }()
+    
+    /// VIP容器
+    lazy var vipContainerView: UIView = {
+        let view = UIView()
+        // 设置背景图片
+        if let vipBgImage = UIImage(named: "bg_mine_pro") {
+            let bgImageView = UIImageView(image: vipBgImage)
+            view.insertSubview(bgImageView, at: 0)
+            bgImageView.snp.makeConstraints { make in
+                make.edges.equalToSuperview()
+            }
+        }
+        return view
+    }()
+    
+    /// Logo
+    lazy var logoImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "icon_mine_logo")
+        imageView.contentMode = .scaleAspectFit
+        return imageView
+    }()
+    
+    /// 订阅按钮
+    lazy var subscribeButton: GradientButton = {
+        let button = GradientButton.button(
+            title: LocalString("订阅"),
+            startColor: UIColor.hex(0xF76E8C),  // #F76E8C
+            endColor: UIColor.hex(0xFABDA9)     // #FABDA9
+        )
+        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.titleLabel?.font = UIFont.bold(17)
+        button.layer.cornerRadius = 20
+        button.layer.masksToBounds = true
+        button.addTarget(self, action: #selector(onSubscribeClick), for: .touchUpInside)
+        return button
+    }()
+    
+    /// 金币容器
+    lazy var coinContainerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor(red: 0.1, green: 0.1, blue: 0.1, alpha: 1.0)
+        view.layer.cornerRadius = 12
+        view.layer.masksToBounds = true
+        
+        // 设置背景图片
+        if let coinBgImage = UIImage(named: "bg_mine_coin") {
+            let bgImageView = UIImageView(image: coinBgImage)
+            bgImageView.contentMode = .scaleAspectFill
+            bgImageView.clipsToBounds = true
+            bgImageView.layer.cornerRadius = 12
+            view.insertSubview(bgImageView, at: 0)
+            bgImageView.snp.makeConstraints { make in
+                make.edges.equalToSuperview()
+            }
+        }
+        
+        view.isUserInteractionEnabled = true
+        let tap = UITapGestureRecognizer(target: self, action: #selector(onCoinsClick))
+        view.addGestureRecognizer(tap)
+        return view
+    }()
+    
+    /// 金币图标
+    lazy var coinIconImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "icon_mine_coin_default")
+        imageView.contentMode = .scaleAspectFit
+        return imageView
+    }()
+    
+    /// 金币数量
+    lazy var coinsLabel: UILabel = {
+        let label = UILabel()
+        label.text = String(format: LocalString("%d Coins"), 0)
+        label.textColor = .white
+        label.font = UIFont.regular(17)
+        return label
+    }()
+    
+    /// 箭头
+    lazy var arrowImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "icon_mine_enter_default")
+        imageView.contentMode = .scaleAspectFit
+        return imageView
+    }()
+    
+    /// Tab容器
+    lazy var tabContainerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        return view
+    }()
+    
+    /// 生成Tab按钮
+    lazy var generateTabButton: UIButton = {
+        let button = UIButton(type: .custom)
+        button.setTitle(LocalString("生成"), for: .normal)
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = UIFont.regular(20)
+        button.addTarget(self, action: #selector(onGenerateTabClick), for: .touchUpInside)
+        return button
+    }()
+    
+    /// 点赞Tab按钮
+    lazy var likeTabButton: UIButton = {
+        let button = UIButton(type: .custom)
+        button.setTitle(LocalString("点赞"), for: .normal)
+        button.setTitleColor(UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0), for: .normal)
+        button.titleLabel?.font = UIFont.regular(17)
+        button.addTarget(self, action: #selector(onLikeTabClick), for: .touchUpInside)
+        return button
+    }()
+    
+    /// Tab指示器
+    lazy var tabIndicatorView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .white
+        view.layer.cornerRadius = 2
+        return view
+    }()
+    
+    /// 分页ScrollView（简化版，替代JXPagerView）
+    lazy var pagesScrollView: UIScrollView = {
+        let scrollView = UIScrollView()
+        scrollView.isPagingEnabled = true
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.backgroundColor = .clear
+        scrollView.delegate = self
+        return scrollView
+    }()
+    
+    /// 生成列表视图控制器
+    lazy var generateListVC: UIViewController = {
+        // TODO: 创建GenerateListViewController后替换
+        // return GenerateListViewController()
+        let vc = UIViewController()
+        vc.view.backgroundColor = .clear
+        return vc
+    }()
+    
+    /// 点赞列表视图控制器
+    lazy var likeListVC: UIViewController = {
+        // TODO: 创建LikeListViewController后替换
+        // return LikeListViewController()
+        let vc = UIViewController()
+        vc.view.backgroundColor = .clear
+        return vc
+    }()
+    
+    /// 当前Tab索引
+    private var currentTabIndex: Int = 0
+    
+    /// 是否是程序化滚动
+    private var isProgrammaticScroll: Bool = false
+    
+    /// 用户信息
+    private var userInfo: UserInfoModel?
+    
+    /// 头像点击次数（Debug功能）
+    private var avatarTapCount: Int = 0
+    
+    /// 头像点击定时器
+    private var avatarTapTimer: Timer?
+    
+    /// 标记是否从充值页面返回
+    private var shouldCheckPaymentAfterRecharge: Bool = false
+    
+    // MARK: - Lifecycle
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        view.backgroundColor = UIColor(red: 0.04, green: 0.11, blue: 0.11, alpha: 1.0) // #0A1C1B
+        currentTabIndex = 0
+        
+        setupUI()
+        setupPagesScrollView()
+    }
+    
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        
+        // 每次进入页面都刷新用户信息
+        refreshUserInfo()
+        
+        // 如果从充值页面返回，调用内购检测
+        if shouldCheckPaymentAfterRecharge {
+            shouldCheckPaymentAfterRecharge = false
+            // TODO: 调用内购检测
+            // PaymentExceptionHandler.shared.initialize()
+            // PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
+        }
+    }
+    
+    deinit {
+        avatarTapTimer?.invalidate()
+        avatarTapTimer = nil
+    }
+    
+    // MARK: - Setup UI
+    
+    private func setupUI() {
+        // 创建顶部区域
+        setupHeaderView()
+        
+        // 创建Tab区域
+        setupTabView()
+    }
+    
+    private func setupHeaderView() {
+        // 顶部容器视图
+        view.addSubview(headerView)
+        headerView.snp.makeConstraints { make in
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(20)
+            make.left.right.equalToSuperview()
+        }
+        
+        // 顶部按钮容器
+        let topButtonContainer = UIView()
+        headerView.addSubview(topButtonContainer)
+        topButtonContainer.snp.makeConstraints { make in
+            make.top.left.right.equalToSuperview()
+            make.height.equalTo(SafeArea.top + 44)
+        }
+        
+        // 设置按钮
+        topButtonContainer.addSubview(settingsButton)
+        settingsButton.snp.makeConstraints { make in
+            make.right.equalToSuperview().offset(-16)
+            make.width.height.equalTo(23)
+            make.top.equalToSuperview().offset(SafeArea.top + 8)
+        }
+        
+        // 服务按钮
+        topButtonContainer.addSubview(serviceButton)
+        serviceButton.snp.makeConstraints { make in
+            make.right.equalTo(settingsButton.snp.left).offset(-12)
+            make.centerY.equalTo(settingsButton)
+            make.width.height.equalTo(23)
+        }
+        
+        // 用户信息区域
+        let userInfoContainer = UIView()
+        headerView.addSubview(userInfoContainer)
+        userInfoContainer.snp.makeConstraints { make in
+            make.top.equalTo(topButtonContainer.snp.bottom).offset(10)
+            make.left.right.equalToSuperview()
+            make.height.equalTo(75)
+        }
+        
+        // 头像
+        userInfoContainer.addSubview(avatarImageView)
+        avatarImageView.snp.makeConstraints { make in
+            make.left.equalToSuperview().offset(16)
+            make.top.equalToSuperview()
+            make.width.height.equalTo(75)
+        }
+        
+        // 昵称
+        userInfoContainer.addSubview(nicknameLabel)
+        nicknameLabel.snp.makeConstraints { make in
+            make.left.equalTo(avatarImageView.snp.right).offset(10)
+            make.top.equalTo(avatarImageView).offset(16)
+            make.right.lessThanOrEqualToSuperview().offset(-16)
+        }
+        
+        // ID
+        userInfoContainer.addSubview(userIdLabel)
+        userIdLabel.snp.makeConstraints { make in
+            make.left.equalTo(nicknameLabel)
+            make.top.equalTo(nicknameLabel.snp.bottom).offset(5)
+            make.right.lessThanOrEqualToSuperview().offset(-16)
+        }
+        
+        // 会员状态区域
+        headerView.addSubview(vipContainerView)
+        vipContainerView.snp.makeConstraints { make in
+            make.top.equalTo(userInfoContainer.snp.bottom).offset(10)
+            make.left.right.equalToSuperview().inset(16)
+            make.height.equalTo(113)
+        }
+        
+        // Logo
+        vipContainerView.addSubview(logoImageView)
+        logoImageView.snp.makeConstraints { make in
+            make.top.equalToSuperview().offset(24)
+            make.centerX.equalToSuperview()
+            make.width.equalTo(120)
+            make.height.equalTo(22)
+        }
+        
+        // 订阅按钮
+        vipContainerView.addSubview(subscribeButton)
+        subscribeButton.snp.makeConstraints { make in
+            make.top.equalTo(logoImageView.snp.bottom).offset(15)
+            make.centerX.equalToSuperview()
+            make.bottom.equalToSuperview().offset(-13)
+            make.height.equalTo(40)
+            make.width.equalTo(200)
+        }
+        
+        // 金币区域
+        headerView.addSubview(coinContainerView)
+        coinContainerView.snp.makeConstraints { make in
+            make.top.equalTo(vipContainerView.snp.bottom).offset(10)
+            make.left.right.equalToSuperview().inset(16)
+            make.bottom.equalToSuperview()
+            make.height.equalTo(56)
+        }
+        
+        // 金币图标
+        coinContainerView.addSubview(coinIconImageView)
+        coinIconImageView.snp.makeConstraints { make in
+            make.left.equalToSuperview().offset(16)
+            make.centerY.equalToSuperview()
+            make.width.height.equalTo(24)
+        }
+        
+        // 金币数量
+        coinContainerView.addSubview(coinsLabel)
+        coinsLabel.snp.makeConstraints { make in
+            make.left.equalTo(coinIconImageView.snp.right).offset(12)
+            make.centerY.equalToSuperview()
+        }
+        
+        // 箭头
+        coinContainerView.addSubview(arrowImageView)
+        arrowImageView.snp.makeConstraints { make in
+            make.right.equalToSuperview().offset(-16)
+            make.centerY.equalToSuperview()
+            make.width.height.equalTo(24)
+        }
+    }
+    
+    private func setupTabView() {
+        view.addSubview(tabContainerView)
+        tabContainerView.snp.makeConstraints { make in
+            make.top.equalTo(headerView.snp.bottom)
+            make.left.right.equalToSuperview()
+            make.height.equalTo(84)
+        }
+        
+        tabContainerView.addSubview(generateTabButton)
+        generateTabButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview().offset(-62.5)
+            make.bottom.equalToSuperview().offset(-20)
+        }
+        
+        tabContainerView.addSubview(likeTabButton)
+        likeTabButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview().offset(62.5)
+            make.top.equalTo(generateTabButton)
+        }
+        
+        tabContainerView.addSubview(tabIndicatorView)
+        tabIndicatorView.snp.makeConstraints { make in
+            make.centerX.equalTo(generateTabButton)
+            make.bottom.equalToSuperview().offset(-8)
+            make.width.equalTo(20)
+            make.height.equalTo(4)
+        }
+    }
+    
+    private func setupPagesScrollView() {
+        view.addSubview(pagesScrollView)
+        pagesScrollView.snp.makeConstraints { make in
+            make.top.equalTo(tabContainerView.snp.bottom)
+            make.left.right.bottom.equalToSuperview()
+        }
+        
+        // TODO: 添加GenerateListViewController和LikeListViewController
+        // pagesScrollView.contentSize = CGSize(width: Screen.width * 2, height: 0)
+    }
+    
+    // MARK: - Public Methods
+    
+    /// 刷新用户信息（每次进入页面时调用）
+    func refreshUserInfo() {
+        UserManager.shared.refreshCurrentUserInfo(success: { [weak self] userInfo in
+            guard let self = self else { return }
+            self.userInfo = userInfo
+            self.updateUserInfoUI()
+        }, failure: { error in
+            KittenXLog("刷新用户信息失败: \(error.localizedDescription)")
+        })
+    }
+    
+    // MARK: - Update UI
+    
+    private func updateUserInfoUI() {
+        guard let userInfo = userInfo else {
+            // 没有用户信息时的默认显示
+            avatarImageView.image = UIImage(named: "icon_mine_default_image")
+            nicknameLabel.text = LocalString("生成")
+            userIdLabel.text = String(format: LocalString("ID:%@"), "")
+            coinsLabel.text = String(format: LocalString("%d Coins"), 0)
+            subscribeButton.setTitle(LocalString("订阅"), for: .normal)
+            return
+        }
+        
+        // 设置头像
+        let avatar = userInfo.avatarValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !avatar.isEmpty, let url = URL(string: avatar) {
+            avatarImageView.sd_setImage(with: url, placeholderImage: UIImage(named: "icon_mine_default_image")) { [weak self] image, error, cacheType, imageURL in
+                if error != nil {
+                    self?.avatarImageView.image = UIImage(named: "icon_mine_default_image")
+                }
+            }
+        } else {
+            avatarImageView.image = UIImage(named: "icon_mine_default_image")
+        }
+        
+        // 设置昵称
+        let nickname = userInfo.nicknameValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        nicknameLabel.text = nickname.isEmpty ? LocalString("生成") : nickname
+        
+        // 设置用户ID
+        let account = userInfo.accountValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        userIdLabel.text = String(format: LocalString("ID:%@"), account)
+        
+        // 设置金币数量
+        let coinsValue = userInfo.coinsBalance
+        coinsLabel.text = String(format: LocalString("%d Coins"), coinsValue)
+        
+        // 设置会员状态
+        updateVipStatus()
+    }
+    
+    private func updateVipStatus() {
+        guard let userInfo = userInfo else {
+            // 恢复订阅按钮样式
+            subscribeButton.setTitle(LocalString("订阅"), for: .normal)
+            subscribeButton.setTitleColor(UIColor.hex(0x333333), for: .normal)
+            subscribeButton.titleLabel?.font = UIFont.bold(17)
+            subscribeButton.gradientStartColor = UIColor.hex(0xF76E8C)
+            subscribeButton.gradientEndColor = UIColor.hex(0xFABDA9)
+            subscribeButton.layer.cornerRadius = 20
+            return
+        }
+        
+        // TODO: 根据VIP状态更新UI
+        // if userInfo.isVipUser && !userInfo.isVipExpired {
+        //     // VIP用户，隐藏订阅按钮或显示VIP标识
+        // } else {
+        //     // 非VIP用户，显示订阅按钮
+        // }
+    }
+    
+    // MARK: - Tab Actions
+    
+    @objc private func onGenerateTabClick() {
+        guard currentTabIndex != 0 else { return }
+        currentTabIndex = 0
+        updateTabState()
+        // TODO: 滚动到生成列表
+    }
+    
+    @objc private func onLikeTabClick() {
+        guard currentTabIndex != 1 else { return }
+        currentTabIndex = 1
+        updateTabState()
+        // TODO: 滚动到点赞列表
+    }
+    
+    private func updateTabState() {
+        if currentTabIndex == 0 {
+            // 生成Tab选中
+            generateTabButton.setTitleColor(.white, for: .normal)
+            generateTabButton.titleLabel?.font = UIFont.regular(20)
+            likeTabButton.setTitleColor(UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0), for: .normal)
+            likeTabButton.titleLabel?.font = UIFont.regular(17)
+            
+            tabIndicatorView.snp.remakeConstraints { make in
+                make.centerX.equalTo(generateTabButton)
+                make.bottom.equalToSuperview().offset(-8)
+                make.width.equalTo(20)
+                make.height.equalTo(4)
+            }
+        } else {
+            // 点赞Tab选中
+            likeTabButton.setTitleColor(.white, for: .normal)
+            likeTabButton.titleLabel?.font = UIFont.regular(20)
+            generateTabButton.setTitleColor(UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0), for: .normal)
+            generateTabButton.titleLabel?.font = UIFont.regular(17)
+            
+            tabIndicatorView.snp.remakeConstraints { make in
+                make.centerX.equalTo(likeTabButton)
+                make.bottom.equalToSuperview().offset(-8)
+                make.width.equalTo(20)
+                make.height.equalTo(4)
+            }
+        }
+        
+        UIView.animate(withDuration: 0.3) {
+            self.tabContainerView.layoutIfNeeded()
+        }
+    }
+    
+    // MARK: - Button Actions
+    
+    @objc private func onServiceClick() {
+        // TODO: 跳转到联系客服页面
+        // let vc = ContactUsViewController()
+        // vc.hidesBottomBarWhenPushed = true
+        // navigationController?.pushViewController(vc, animated: true)
+    }
+    
+    @objc private func onSettingsClick() {
+        // TODO: 跳转到设置页面
+        // let vc = SettingsViewController()
+        // vc.hidesBottomBarWhenPushed = true
+        // navigationController?.pushViewController(vc, animated: true)
+    }
+    
+    @objc private func onSubscribeClick() {
+        // 跳转到订阅页面（第三个tab）
+        if let tabBarController = tabBarController, tabBarController.viewControllers.count > 2 {
+            tabBarController.selectedIndex = 2
+        }
+    }
+    
+    @objc private func onCoinsClick() {
+        // 设置标记，表示即将进入充值页面
+        shouldCheckPaymentAfterRecharge = true
+        
+        // TODO: 跳转到充值页面
+        // let vc = RechargeViewController()
+        // vc.hidesBottomBarWhenPushed = true
+        // navigationController?.pushViewController(vc, animated: true)
+    }
+    
+    @objc private func onUserIdClick() {
+        // 点击用户ID时复制到剪贴板
+        guard let userInfo = userInfo else { return }
+        let account = userInfo.accountValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !account.isEmpty {
+            UIPasteboard.general.string = account
+            SVProgressHUD.showSuccess(withStatus: LocalString("已复制"))
+        }
+    }
+    
+    // MARK: - Debug Actions
+    
+    @objc private func onAvatarImageTapped() {
+        avatarTapCount += 1
+        resetAvatarTapTimer()
+        if avatarTapCount >= 5 {
+            resetAvatarTapState()
+            // TODO: 跳转到环境切换页面
+            // let vc = HostEnvironmentSwitchViewController()
+            // vc.hidesBottomBarWhenPushed = true
+            // navigationController?.pushViewController(vc, animated: true)
+        }
+    }
+    
+    private func resetAvatarTapTimer() {
+        avatarTapTimer?.invalidate()
+        avatarTapTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
+            self?.resetAvatarTapState()
+        }
+    }
+    
+    private func resetAvatarTapState() {
+        avatarTapCount = 0
+        avatarTapTimer?.invalidate()
+        avatarTapTimer = nil
+    }
+}
+
+// MARK: - UIScrollViewDelegate
+
+extension ProfileViewController: UIScrollViewDelegate {
+    
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // TODO: 同步Tab状态
+    }
+}
+

@@ -1,0 +1,266 @@
+//
+//  SceneDelegate.swift
+//  KittenX
+//
+//  Created by Assistant on 2025/12/17.
+//
+
+import UIKit
+
+@available(iOS 13.0, *)
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    
+    var window: UIWindow?
+    
+    private var hasScheduledNavigation = false
+    
+    func scene(_ scene: UIScene, willConnectToSession session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        // Use this method to optionally configure and attach the UIWindow `window` to the provided UIWindowScene `scene`.
+        // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
+        // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
+        
+        // 重置订阅弹窗会话标记（每次app启动时重置）
+        // TODO: 创建SubscriptionViewController后取消注释
+        // SubscriptionViewController.resetSessionDialogFlag()
+        
+        // 初始化支付异常处理（处理未完成的交易）
+        // TODO: 创建PaymentExceptionHandler后取消注释
+        // PaymentExceptionHandler.shared.initialize()
+        
+        // 初始化 Adjust SDK 和 Facebook SDK（如果还没初始化）
+        // 注意：打开事件（eventName=open）会在 AdjustManager 初始化完成后自动通过 /server/addAdjustEvent 接口上报
+        if !AdjustManager.shared.isInitialized {
+            let application = UIApplication.shared
+            AdjustManager.shared.initialize(with: application)
+        }
+        
+        // 创建窗口并设置启动页
+        guard let windowScene = scene as? UIWindowScene else { return }
+        self.window = UIWindow(windowScene: windowScene)
+        
+        // 先显示启动页
+        showLaunchScreen()
+        
+        // 显示窗口
+        self.window?.makeKeyAndVisible()
+        
+        // 启动页请求应用配置，控制跳转时机
+        loadAppConfigAndNavigate()
+    }
+    
+    private func showLaunchScreen() {
+        KittenXLog("显示启动页")
+        // 创建启动页控制器
+        let launchViewController = LaunchViewController()
+        
+        // 设置启动页图片（您需要将图片添加到Assets.xcassets中）
+        let backgroundImage = UIImage(named: "launch_background")
+        let logoImage = UIImage(named: "launch_logo")
+        
+        KittenXLog("背景图片加载状态: \(backgroundImage != nil ? "成功" : "失败")")
+        KittenXLog("Logo图片加载状态: \(logoImage != nil ? "成功" : "失败")")
+        
+        if let backgroundImage = backgroundImage {
+            launchViewController.setBackgroundImage(backgroundImage)
+        }
+        if let logoImage = logoImage {
+            launchViewController.setLogoImage(logoImage)
+        }
+        
+        // 设置完成回调：广告播放完成或超时后，执行后续导航逻辑
+        launchViewController.setCompletionBlock { [weak self] in
+            guard let self = self else { return }
+            KittenXLog("开屏页完成，开始检查用户登录状态")
+            self.checkUserLoginStatusAndNavigate()
+        }
+        
+        window?.rootViewController = launchViewController
+        KittenXLog("启动页设置完成")
+    }
+    
+    private func checkUserLoginStatusAndNavigate() {
+        KittenXLog("检查用户登录状态")
+        let isLoggedIn = UserManager.shared.isUserLoggedIn()
+        KittenXLog("用户登录状态: \(isLoggedIn ? "已登录" : "未登录")")
+        
+        if isLoggedIn {
+            // 已登录，跳转到主页
+            KittenXLog("跳转到主页")
+            navigateToMainInterface()
+        } else {
+            // 未登录，跳转到登录页
+            KittenXLog("跳转到登录页")
+            navigateToLoginPage()
+        }
+    }
+    
+    private func navigateToMainInterface() {
+        // 创建主界面
+        let mainTabBarController = MainTabBarController()
+        window?.rootViewController = mainTabBarController
+        
+        // 设置用户认证
+        setupUserAuthentication()
+        
+        // 注意：开屏广告已在LaunchViewController中处理，这里不再展示
+    }
+    
+    private func setupUserAuthentication() {
+        // 已登录用户，设置认证
+        guard let accessToken = UserManager.shared.getAccessToken() else {
+            KittenXLog("访问token不存在，清除登录状态")
+            UserManager.shared.logout()
+            return
+        }
+        
+        // 检查token是否过期
+        if UserManager.shared.isTokenExpired() {
+            KittenXLog("Token已过期，尝试刷新")
+            refreshTokenIfNeeded()
+        } else {
+            // 设置Bearer认证
+            NetworkManager.shared.setBearerAuthWithToken(accessToken)
+            KittenXLog("自动设置Bearer认证成功")
+            
+            // 检查并恢复未完成的订单（与安卓版本保持一致）
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                // TODO: 创建PaymentExceptionHandler后取消注释
+                // PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
+            }
+            
+            // 刷新用户信息
+            refreshUserInfoIfNeeded()
+        }
+    }
+    
+    private func refreshTokenIfNeeded() {
+        UserManager.shared.refreshToken(success: { [weak self] in
+            KittenXLog("Token刷新成功")
+            // 刷新用户信息
+            self?.refreshUserInfoIfNeeded()
+        }, failure: { [weak self] error in
+            KittenXLog("Token刷新失败: \(error.localizedDescription)")
+            // Token刷新失败，清除登录状态并跳转到登录页
+            UserManager.shared.logout()
+            self?.navigateToLoginPage()
+        })
+    }
+    
+    private func navigateToLoginPage() {
+        // 创建登录页面
+        let loginViewController = LoginViewController()
+        window?.rootViewController = loginViewController
+        
+        // 登录页显示后，延迟请求 IDFA 授权（确保UI完全稳定）
+        // 如果之前没有成功请求，这里会再次尝试
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            let adjustManager = AdjustManager.shared
+            if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
+                // 请求授权（如果状态是 NotDetermined 会弹窗）
+                adjustManager.requestIDFAAuthorizationIfNeeded()
+            }
+        }
+    }
+    
+    private func refreshUserInfoIfNeeded() {
+        // TODO: 创建UserInfoManager后实现
+        // 检查本地是否有用户信息，如果没有则刷新
+        // let userInfo = UserInfoManager.shared.getCurrentUserInfo()
+        // if userInfo == nil {
+        //     KittenXLog("本地无用户信息，开始刷新")
+        //     UserInfoManager.shared.refreshCurrentUserInfo(success: { userInfo in
+        //         KittenXLog("刷新用户信息成功: \(userInfo.nickname)")
+        //     }, failure: { error in
+        //         KittenXError("刷新用户信息失败: \(error.localizedDescription)")
+        //     })
+        // } else {
+        //     KittenXLog("本地已有用户信息: \(userInfo.nickname)")
+        // }
+    }
+    
+    func sceneDidDisconnect(_ scene: UIScene) {
+        // Called as the scene is being released by the system.
+        // This occurs shortly after the scene enters the background, or when its session is discarded.
+        // Release any resources associated with this scene that can be re-created the next time the scene connects.
+        // The scene may re-connect later, as its session was not necessarily discarded (see `application:didDiscardSceneSessions` instead).
+    }
+    
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        // Called when the scene has moved from an inactive state to an active state.
+        // Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
+        
+        // Adjust SDK 需要在场景激活时调用（对应 Android 的 onResume）
+        Adjust.trackSubsessionStart()
+        
+        // 延迟请求 IDFA 授权（确保 UI 完全准备好后再请求，ATT 弹窗需要在可见界面时显示）
+        // 只在首次激活时请求，避免重复请求
+        struct Static {
+            static var onceToken: Int = 0
+        }
+        
+        if Static.onceToken == 0 {
+            Static.onceToken = 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                // 如果还没有获取到 IDFA，尝试再次请求授权
+                let adjustManager = AdjustManager.shared
+                if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
+                    // 请求授权（如果状态是 NotDetermined 会弹窗）
+                    adjustManager.requestIDFAAuthorizationIfNeeded()
+                }
+            }
+        }
+    }
+    
+    func sceneWillResignActive(_ scene: UIScene) {
+        // Called when the scene will move from an active state to an inactive state.
+        // This may occur due to temporary interruptions (ex. an incoming phone call).
+    }
+    
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        // Called as the scene transitions from the background to the foreground.
+        // Use this method to undo the changes made on entering the background.
+    }
+    
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        // Called as the scene transitions from the foreground to the background.
+        // Use this method to save data, release shared resources, and store enough scene-specific state information
+        // to restore the scene back to its current state.
+    }
+    
+    private func loadAppConfigAndNavigate() {
+        AppConfigManager.shared.getAppConfig(forceRefresh: true, success: { [weak self] _ in
+            // 初始化AdMob SDK（如果还没初始化）
+            self?.initializeAdMobIfNeeded()
+            // 注意：不再调用scheduleNavigationAfterDelay，导航逻辑由LaunchViewController的完成回调触发
+        }, failure: { [weak self] error in
+            // 即使获取配置失败，也初始化AdMob
+            self?.initializeAdMobIfNeeded()
+            // 注意：不再调用scheduleNavigationAfterDelay，导航逻辑由LaunchViewController的完成回调触发
+        })
+    }
+    
+    private func initializeAdMobIfNeeded() {
+        // 直接使用本地配置的AdMob应用ID
+        let admobAppId = AdMob.appId
+        if !admobAppId.isEmpty && admobAppId != "YOUR_ADMOB_APP_ID" {
+            // 初始化AdMob SDK
+            AdMobManager.shared.initialize(appId: admobAppId)
+            
+            // 只在已登录时加载广告配置
+            let isLoggedIn = UserManager.shared.isUserLoggedIn()
+            if isLoggedIn {
+                KittenXLog("用户已登录，开始加载AdMob配置")
+                AdMobManager.shared.loadAdConfig(success: { configs in
+                    KittenXLog("AdMob配置加载成功，共\(configs.count)个配置")
+                }, failure: { error in
+                    KittenXError("AdMob配置加载失败: \(error.localizedDescription)")
+                })
+            } else {
+                KittenXLog("用户未登录，跳过AdMob配置加载")
+            }
+        } else {
+            KittenXLog("未配置AdMob App ID，跳过初始化")
+        }
+    }
+}
+

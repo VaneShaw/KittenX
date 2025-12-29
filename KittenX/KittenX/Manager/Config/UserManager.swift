@@ -291,5 +291,61 @@ class UserManager {
             failure(error)
         })
     }
+    
+    // MARK: - Current User Info
+    
+    /// 获取当前用户信息（UserInfoModel）
+    /// - Returns: 用户信息模型，如果不存在返回nil
+    func getCurrentUserInfo() -> UserInfoModel? {
+        guard let userInfoDict = getUserInfo() else {
+            return nil
+        }
+        
+        // 将字典转换为UserInfoModel
+        // 由于UserInfoModel实现了Codable，我们可以使用JSONDecoder
+        guard let jsonData = try? JSONSerialization.data(withJSONObject: userInfoDict, options: []),
+              let userInfo = try? JSONDecoder().decode(UserInfoModel.self, from: jsonData) else {
+            KittenXError("用户信息解析失败")
+            return nil
+        }
+        
+        return userInfo
+    }
+    
+    /// 刷新当前用户信息
+    /// - Parameters:
+    ///   - success: 成功回调，返回UserInfoModel
+    ///   - failure: 失败回调
+    func refreshCurrentUserInfo(success: @escaping (UserInfoModel) -> Void, failure: ((Error) -> Void)?) {
+        NetworkManager.shared.GET(UserAPI.userInfo, parameters: nil, success: { [weak self] responseObject in
+            guard let self = self else { return }
+            
+            guard let dict = responseObject as? [String: Any],
+                  let code = dict["code"] as? Int,
+                  code == 0,
+                  let data = dict["data"] as? [String: Any] else {
+                let error = NSError(domain: "UserInfoError", code: -1001, userInfo: [NSLocalizedDescriptionKey: "获取用户信息失败"])
+                failure?(error)
+                return
+            }
+            
+            // 保存用户信息
+            self.saveUserInfo(data)
+            
+            // 解析为UserInfoModel
+            guard let jsonData = try? JSONSerialization.data(withJSONObject: data, options: []),
+                  let userInfo = try? JSONDecoder().decode(UserInfoModel.self, from: jsonData) else {
+                let error = NSError(domain: "UserInfoError", code: -1002, userInfo: [NSLocalizedDescriptionKey: "用户信息解析失败"])
+                failure?(error)
+                return
+            }
+            
+            KittenXLog("刷新用户信息成功")
+            success(userInfo)
+        }, failure: { error in
+            KittenXError("刷新用户信息失败: \(error.localizedDescription)")
+            failure?(error)
+        })
+    }
 }
 
