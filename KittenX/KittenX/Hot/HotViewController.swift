@@ -55,8 +55,8 @@ class HotViewController: UIViewController {
         collectionView.showsHorizontalScrollIndicator = false
         collectionView.dataSource = self
         collectionView.delegate = self
-        // TODO: 注册MaterialCollectionViewCell
-        // collectionView.register(MaterialCollectionViewCell.self, forCellWithReuseIdentifier: kMaterialCellId)
+        // 注册MaterialCollectionViewCell（与OC版本一致）
+        collectionView.register(MaterialCollectionViewCell.self, forCellWithReuseIdentifier: "kMaterialCellId")
         return collectionView
     }()
     
@@ -237,8 +237,9 @@ class HotViewController: UIViewController {
         // 先更新currentBackgroundMaterial，然后加载图片
         currentBackgroundMaterial = material
         
-        // 使用SDWebImage加载图片
-        backgroundImageView.sd_setImage(with: url, placeholderImage: VectorImageHelper.defaultLoadingImage(), options: [.retryFailed, .scaleDownLargeImages], completed: { [weak self] image, error, cacheType, imageURL in
+        // 使用ALL缓存策略，同时缓存原始数据和解码后的图片（与OC版本一致）
+        // 对于动态图（GIF/WebP），会优先使用SOURCE缓存，保持动态效果
+        backgroundImageView.sd_setImage(with: url, placeholderImage: VectorImageHelper.defaultLoadingImage(), options: [.retryFailed, .scaleDownLargeImages], context: [.storeCacheType: SDImageCacheType.all.rawValue], progress: nil, completed: { [weak self] image, error, cacheType, imageURL in
             guard let self = self else { return }
             if let error = error {
                 KittenXError("updateBackgroundImage: 图片加载失败，URL: \(imageURL?.absoluteString ?? ""), Error: \(error.localizedDescription)")
@@ -414,11 +415,34 @@ class HotViewController: UIViewController {
                 }
             }
         } else if materialList.count == 0 {
-            // 列表为空，清空背景
+            // 列表为空，清空背景（与OC版本一致）
             currentBackgroundMaterial = nil
             selectedIndex = -1
             DispatchQueue.main.async { [weak self] in
                 self?.materialCollectionView.reloadData()
+            }
+        } else {
+            // 列表不为空但选中位置无效，选择第一个（与OC版本一致）
+            let fallbackIndex = 0
+            selectedIndex = fallbackIndex
+            let newMaterial = materialList[fallbackIndex]
+            updateBackgroundImage(newMaterial, forceUpdate: true)
+            
+            isProgrammaticScroll = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.materialCollectionView.reloadData()
+                
+                let fallbackPath = IndexPath(item: fallbackIndex, section: 0)
+                self.materialCollectionView.scrollToItem(at: fallbackPath, at: .centeredHorizontally, animated: true)
+                
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    if self.selectedIndex >= 0 && self.selectedIndex < self.materialList.count {
+                        let material = self.materialList[self.selectedIndex]
+                        self.updateBackgroundImage(material, forceUpdate: true)
+                    }
+                    self.isProgrammaticScroll = false
+                }
             }
         }
     }
@@ -476,31 +500,51 @@ class HotViewController: UIViewController {
                 
                 if canShowAd {
                     // 检查是否可以展示广告（次数未用完）
-                    // TODO: 实现getLeftRewardCount方法后取消注释
-                    // AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
-                    //     DispatchQueue.main.async {
-                    //         InsufficientBalanceDialog.show(...)
-                    //     }
-                    // }, failure: { _ in ... })
-                    
-                    // 临时实现：直接显示看广告按钮（leftCount设为0，表示次数未知）
-                    let leftCount = 0
-                    InsufficientBalanceDialog.show(
-                        title: title,
-                        canShowAd: true,
-                        leftCount: leftCount,
-                        cancelBlock: {
-                            // 取消按钮，不做任何操作
-                        },
-                        confirmBlock: { [weak self] in
-                            let vc = RechargeViewController()
-                            vc.hidesBottomBarWhenPushed = true
-                            self?.navigationController?.pushViewController(vc, animated: true)
-                        },
-                        watchAdBlock: {
-                            self.showRewardedAdForRecharge(materialId)
+                    AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
+                        DispatchQueue.main.async {
+                            guard let self = self else { return }
+                            InsufficientBalanceDialog.show(
+                                title: title,
+                                canShowAd: true,
+                                leftCount: leftCount,
+                                cancelBlock: {
+                                    // 取消按钮，不做任何操作
+                                },
+                                confirmBlock: { [weak self] in
+                                    let vc = RechargeViewController()
+                                    vc.hidesBottomBarWhenPushed = true
+                                    self?.navigationController?.pushViewController(vc, animated: true)
+                                },
+                                watchAdBlock: { [weak self] in
+                                    guard let self = self else { return }
+                                    self.showRewardedAdForRecharge(materialId)
+                                }
+                            )
                         }
-                    )
+                    }, failure: { [weak self] _ in
+                        // 获取剩余次数失败，直接显示看广告按钮（leftCount设为0，表示次数未知）
+                        DispatchQueue.main.async {
+                            guard let self = self else { return }
+                            let leftCount = 0
+                            InsufficientBalanceDialog.show(
+                                title: title,
+                                canShowAd: true,
+                                leftCount: leftCount,
+                                cancelBlock: {
+                                    // 取消按钮，不做任何操作
+                                },
+                                confirmBlock: { [weak self] in
+                                    let vc = RechargeViewController()
+                                    vc.hidesBottomBarWhenPushed = true
+                                    self?.navigationController?.pushViewController(vc, animated: true)
+                                },
+                                watchAdBlock: { [weak self] in
+                                    guard let self = self else { return }
+                                    self.showRewardedAdForRecharge(materialId)
+                                }
+                            )
+                        }
+                    })
                 } else {
                     // 没有广告配置，不显示看广告按钮
                     InsufficientBalanceDialog.show(
@@ -527,9 +571,8 @@ class HotViewController: UIViewController {
         AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
             // 奖励发放成功，更新用户信息并显示获得奖励弹窗
             UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
-                // TODO: 显示获得奖励弹窗
-                // SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
-            }, failure: nil)
+                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
+            }, failure: { _ in })
         }, failure: { error in
             KittenXLog("展示激励广告失败: \(error.localizedDescription)")
         })
@@ -559,20 +602,19 @@ class HotViewController: UIViewController {
                 return
             }
             
-            // TODO: 解析MaterialDetailModel
-            // let detailModel = MaterialDetailModel.modelFromResponse(data)
-            
-            // 检查onlyVip字段
-            // let onlyVip = detailModel.onlyVip
-            // if onlyVip == 1 {
-            //     // 检查用户是否是VIP
-            //     let isVip = UserManager.shared.isVip()
-            //     if !isVip {
-            //         // 不是VIP，显示VIP提示弹窗
-            //         self.showVipRequiredDialog()
-            //         return
-            //     }
-            // }
+            // 解析MaterialDetailModel
+            if let detailModel = MaterialDetailModel.modelFromResponse(data) {
+                // 检查onlyVip字段
+                if detailModel.onlyVip == 1 {
+                    // 检查用户是否是VIP
+                    let isVip = UserInfoManager.shared.isVip()
+                    if !isVip {
+                        // 不是VIP，显示VIP提示弹窗
+                        self.showVipRequiredDialog()
+                        return
+                    }
+                }
+            }
             
             // VIP检查通过，继续上传流程
             self.proceedToUpload(materialId)
@@ -593,7 +635,7 @@ class HotViewController: UIViewController {
         
         let subscribeAction = UIAlertAction(title: LocalString("去订阅"), style: .default) { [weak self] _ in
             // 关闭当前页面并跳转到首页第三个tab（订阅页面，索引2）
-            if let tabBarController = self?.tabBarController, tabBarController.viewControllers.count > 2 {
+            if let tabBarController = self?.tabBarController, let viewControllers = tabBarController.viewControllers, viewControllers.count > 2 {
                 tabBarController.selectedIndex = 2 // 第三个tab索引为2
             }
         }
@@ -607,10 +649,9 @@ class HotViewController: UIViewController {
     
     /// 继续上传流程
     private func proceedToUpload(_ materialId: Int) {
-        // TODO: 跳转到上传页面
-        // let vc = UploadMaterialViewController(materialId: materialId)
-        // vc.hidesBottomBarWhenPushed = true
-        // navigationController?.pushViewController(vc, animated: true)
+        let vc = UploadMaterialViewController(materialId: materialId)
+        vc.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(vc, animated: true)
     }
     
     // MARK: - Helper Methods
@@ -676,8 +717,16 @@ extension HotViewController: UICollectionViewDataSource {
     }
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        // TODO: 返回MaterialCollectionViewCell
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "PlaceholderCell", for: indexPath)
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "kMaterialCellId", for: indexPath) as! MaterialCollectionViewCell
+        
+        guard indexPath.item < materialList.count else {
+            KittenXError("HotViewController: indexPath.item(\(indexPath.item))超出数组范围(\(materialList.count))")
+            return cell
+        }
+        
+        let model = materialList[indexPath.item]
+        cell.configure(with: model)
+        
         return cell
     }
 }

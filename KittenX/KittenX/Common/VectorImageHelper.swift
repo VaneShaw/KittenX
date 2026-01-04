@@ -36,7 +36,7 @@ class VectorImageHelper {
         UIGraphicsBeginImageContextWithOptions(finalSize, false, UIScreen.main.scale)
         guard let context = UIGraphicsGetCurrentContext() else {
             UIGraphicsEndImageContext()
-            return UIImage()
+            return UIImage()  // 如果无法创建上下文，返回空UIImage
         }
         
         // 设置填充颜色：黑色，透明度0.18（fillAlpha="0.18"）

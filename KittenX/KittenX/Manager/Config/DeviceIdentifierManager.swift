@@ -76,7 +76,7 @@ class DeviceIdentifierManager {
         // 屏幕信息
         let screen = UIScreen.main
         deviceInfo["screenScale"] = screen.scale
-        deviceInfo["screenBounds"] = NSStringFromCGRect(screen.bounds)
+        deviceInfo["screenBounds"] = NSCoder.string(for: screen.bounds)
         
         // 应用信息
         let bundle = Bundle.main

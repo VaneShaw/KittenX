@@ -42,6 +42,7 @@ class LanguageSettingsViewController: BaseViewController {
         addObservers()
     }
     
+    @MainActor
     deinit {
         removeObservers()
     }

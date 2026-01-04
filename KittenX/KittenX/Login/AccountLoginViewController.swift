@@ -150,6 +150,7 @@ class AccountLoginViewController: BaseViewController {
         addObservers()
     }
     
+    @MainActor
     deinit {
         removeObservers()
     }
@@ -497,7 +498,7 @@ class AccountLoginViewController: BaseViewController {
     
     private func showUserAgreement() {
         guard let config = AppConfigManager.shared.getCachedConfig(),
-              let userAgreementUrl = config["user_agreement_url"] as? String,
+              let userAgreementUrl = config.userAgreementUrl,
               !userAgreementUrl.isEmpty else {
             KittenXError("用户协议链接暂不可用")
             SVProgressHUD.showError(withStatus: LocalString("用户协议链接暂不可用"))
@@ -513,7 +514,7 @@ class AccountLoginViewController: BaseViewController {
     
     private func showPrivacyPolicy() {
         guard let config = AppConfigManager.shared.getCachedConfig(),
-              let privacyPolicyUrl = config["privacy_policy_url"] as? String,
+              let privacyPolicyUrl = config.privacyPolicyUrl,
               !privacyPolicyUrl.isEmpty else {
             KittenXError("隐私政策链接暂不可用")
             SVProgressHUD.showError(withStatus: LocalString("隐私政策链接暂不可用"))
@@ -600,9 +601,20 @@ class AccountLoginViewController: BaseViewController {
     private func fetchUserInfoAfterLogin() {
         KittenXLog("登录成功后获取用户详细信息")
         
-        // TODO: 实现获取用户信息逻辑
-        // 暂时直接跳转
-        transitionToMainInterface()
+        UserInfoManager.shared.refreshCurrentUserInfo(success: { [weak self] userInfo in
+            KittenXLog("获取用户详细信息成功: \(userInfo.nickname ?? "")")
+            
+            // 隐藏加载状态
+            SVProgressHUD.dismiss()
+            
+            // 跳转到主界面
+            self?.transitionToMainInterface()
+        }, failure: { [weak self] error in
+            KittenXError("获取用户详细信息失败: \(error.localizedDescription)")
+            
+            // 即使获取用户信息失败，也继续跳转到主界面
+            self?.transitionToMainInterface()
+        })
     }
     
     private func transitionToMainInterface() {
@@ -611,19 +623,36 @@ class AccountLoginViewController: BaseViewController {
         var window: UIWindow?
         
         if #available(iOS 13.0, *) {
+            // iOS 13+ 从所有connectedScenes中查找window
             for scene in UIApplication.shared.connectedScenes {
-                if let windowScene = scene as? UIWindowScene,
-                   windowScene.activationState == .foregroundActive {
-                    window = windowScene.windows.first
-                    break
+                if let windowScene = scene as? UIWindowScene {
+                    // 优先查找激活的scene
+                    if windowScene.activationState == .foregroundActive {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
+                }
+            }
+            
+            // 如果还没找到，尝试从所有scene中查找
+            if window == nil {
+                for scene in UIApplication.shared.connectedScenes {
+                    if let windowScene = scene as? UIWindowScene {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
                 }
             }
         } else {
+            // iOS 12及以下版本
             window = UIApplication.shared.delegate?.window ?? nil
-        }
-        
-        if window == nil {
-            window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            if window == nil {
+                window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            }
         }
         
         if let window = window {
@@ -631,7 +660,12 @@ class AccountLoginViewController: BaseViewController {
                 window.rootViewController = mainTabBarController
             }, completion: nil)
         } else {
-            UIApplication.shared.delegate?.window??.rootViewController = mainTabBarController
+            // 如果还是找不到window，尝试从AppDelegate获取
+            if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+                appDelegate.window?.rootViewController = mainTabBarController
+            } else {
+                KittenXError("AccountLoginViewController: 无法找到window，无法跳转到主界面")
+            }
         }
         
         // 登录成功后，刷新广告配置

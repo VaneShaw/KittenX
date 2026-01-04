@@ -136,7 +136,7 @@ class NetworkManager {
     
     /// 设置Basic认证（用于登录和刷新token接口）
     func setBasicAuth() {
-        // Basic认证在请求时通过headers设置
+        // Basic认证在请求时通过headers设置（与OC版本保持一致，使用硬编码的Base64字符串）
         // 这里保留方法以保持API一致性
         KittenXLog("设置Basic认证完成")
     }
@@ -217,12 +217,8 @@ class NetworkManager {
                          url.contains("/getAppConfig")
         
         if url.contains("/login") || url.contains("/refresh/token") {
-            // Basic认证
-            let authString = "weking:weking"
-            if let authData = authString.data(using: .utf8) {
-                let base64AuthString = authData.base64EncodedString()
-                headers[HeaderField.authorization] = "Basic \(base64AuthString)"
-            }
+            // Basic认证（与OC版本保持一致，使用硬编码的Base64字符串）
+            headers[HeaderField.authorization] = "Basic d2VraW5nOndla2luZw=="
         } else if !isNoAuthApi {
             // Bearer认证
             if let accessToken = UserManager.shared.getAccessToken(), !accessToken.isEmpty {
@@ -340,12 +336,16 @@ class NetworkManager {
                     }
                 }
             default:
-                if let description = error.localizedDescription, !description.isEmpty {
+                let description = error.localizedDescription
+                if !description.isEmpty {
                     errorMessage = description
                 }
             }
-        } else if let description = error.localizedDescription, !description.isEmpty {
-            errorMessage = description
+        } else {
+            let description = error.localizedDescription
+            if !description.isEmpty {
+                errorMessage = description
+            }
         }
         
         return errorMessage
@@ -367,7 +367,7 @@ class NetworkManager {
         
         // 跳转到登录页
         DispatchQueue.main.async {
-            navigateToLoginPage()
+            self.navigateToLoginPage()
         }
     }
     
@@ -377,19 +377,36 @@ class NetworkManager {
         
         // iOS 13+
         if #available(iOS 13.0, *) {
+            // iOS 13+ 从所有connectedScenes中查找window
             for scene in UIApplication.shared.connectedScenes {
-                if let windowScene = scene as? UIWindowScene,
-                   windowScene.activationState == .foregroundActive {
-                    window = windowScene.windows.first
-                    break
+                if let windowScene = scene as? UIWindowScene {
+                    // 优先查找激活的scene
+                    if windowScene.activationState == .foregroundActive {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
+                }
+            }
+            
+            // 如果还没找到，尝试从所有scene中查找
+            if window == nil {
+                for scene in UIApplication.shared.connectedScenes {
+                    if let windowScene = scene as? UIWindowScene {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
                 }
             }
         } else {
+            // iOS 12及以下版本
             window = UIApplication.shared.delegate?.window ?? nil
-        }
-        
-        if window == nil {
-            window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            if window == nil {
+                window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            }
         }
         
         guard let targetWindow = window else {
@@ -397,13 +414,28 @@ class NetworkManager {
             return
         }
         
-        // 创建登录页面
-        let loginVC = LoginViewController()
-        
-        // 淡入淡出动画切换
-        UIView.transition(with: targetWindow, duration: 0.5, options: .transitionCrossDissolve, animations: {
-            targetWindow.rootViewController = loginVC
-        }, completion: nil)
+        // 创建登录页面（使用动态类创建，与OC版本保持一致）
+        if let loginClass = NSClassFromString("KittenX.LoginViewController") as? UIViewController.Type {
+            let loginVC = loginClass.init()
+            // 淡入淡出动画切换
+            UIView.transition(with: targetWindow, duration: 0.5, options: .transitionCrossDissolve, animations: {
+                targetWindow.rootViewController = loginVC
+            }, completion: nil)
+        } else {
+            // 如果没有找到LoginViewController，创建一个简单的提示页面
+            let vc = UIViewController()
+            vc.view.backgroundColor = .white
+            
+            let label = UILabel()
+            label.text = LocalString("登录已过期，请重新登录")
+            label.textAlignment = .center
+            label.frame = vc.view.bounds
+            vc.view.addSubview(label)
+            
+            UIView.transition(with: targetWindow, duration: 0.5, options: .transitionCrossDissolve, animations: {
+                targetWindow.rootViewController = vc
+            }, completion: nil)
+        }
     }
 }
 

@@ -223,23 +223,20 @@ class AdjustManager: NSObject {
     
     /// 获取adid
     private func getAdidInternal() {
-        Adjust.adid { [weak self] adid in
-            guard let self = self else { return }
-            
-            if let adid = adid, !adid.isEmpty {
-                self.adid = adid
-                self.saveAdidToCache(adid)
-                KittenXLog("获取adid成功: \(adid)")
-            } else {
-                KittenXLog("获取adid失败或为空")
-            }
-            
-            // 标记adid流程已完成（无论是否获取到）
-            self.hasCompletedAdid = true
-            
-            DispatchQueue.main.async {
-                self.checkInitComplete()
-            }
+        // Adjust.adid 是同步方法，直接调用
+        if let adid = Adjust.adid(), !adid.isEmpty {
+            self.adid = adid
+            self.saveAdidToCache(adid)
+            KittenXLog("获取adid成功: \(adid)")
+        } else {
+            KittenXLog("获取adid失败或为空")
+        }
+        
+        // 标记adid流程已完成（无论是否获取到）
+        self.hasCompletedAdid = true
+        
+        DispatchQueue.main.async {
+            self.checkInitComplete()
         }
     }
     
@@ -311,12 +308,10 @@ class AdjustManager: NSObject {
     func getAdid() -> String? {
         // 如果内存中没有，尝试从Adjust SDK获取
         if adid == nil || adid!.isEmpty {
-            Adjust.adid { [weak self] adid in
-                guard let self = self else { return }
-                if let adid = adid, !adid.isEmpty {
-                    self.adid = adid
-                    self.saveAdidToCache(adid)
-                }
+            // Adjust.adid 是同步方法，直接调用
+            if let adidValue = Adjust.adid(), !adidValue.isEmpty {
+                self.adid = adidValue
+                self.saveAdidToCache(adidValue)
             }
         }
         return adid
@@ -362,7 +357,7 @@ class AdjustManager: NSObject {
     // MARK: - 私有方法
     
     /// 请求渠道信息
-    private func requestChannelByAdjust(_ attribution: ADJAttribution) {
+    private func requestChannelByAdjust(_ attribution: ADJAttribution?) {
         guard let attribution = attribution else {
             return
         }
@@ -526,7 +521,7 @@ class AdjustManager: NSObject {
     }
     
     /// 判断是否为Facebook引流
-    private func isFacebookAttribution(_ attribution: ADJAttribution) -> Bool {
+    private func isFacebookAttribution(_ attribution: ADJAttribution?) -> Bool {
         guard let attribution = attribution else {
             return false
         }

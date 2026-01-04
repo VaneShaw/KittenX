@@ -8,6 +8,7 @@
 import UIKit
 import SnapKit
 import SDWebImage
+import ESPullToRefresh
 
 /// 滚动代理协议（用于嵌套滚动）
 protocol LikeListViewControllerScrollDelegate: AnyObject {
@@ -100,6 +101,7 @@ class LikeListViewController: UIViewController {
         addObservers()
     }
     
+    @MainActor
     deinit {
         removeObservers()
     }
@@ -121,8 +123,12 @@ class LikeListViewController: UIViewController {
     }
     
     private func setupRefresh() {
-        // TODO: 使用ESPullToRefresh实现下拉刷新和上拉加载
-        // 暂时使用手动刷新
+        collectionView.es_addPullToRefresh { [weak self] in
+            self?.loadData(isRefresh: true)
+        }
+        collectionView.es_addInfiniteScrolling { [weak self] in
+            self?.loadData(isRefresh: false)
+        }
     }
     
     private func addObservers() {
@@ -144,7 +150,8 @@ class LikeListViewController: UIViewController {
     @objc private func languageDidChange(_ notification: Notification) {
         // 语言切换后更新刷新文案
         DispatchQueue.main.async { [weak self] in
-            // TODO: 更新ESPullToRefresh的国际化文案
+            guard let self = self else { return }
+            self.collectionView.es_updateLocalization()
         }
     }
     
@@ -152,8 +159,7 @@ class LikeListViewController: UIViewController {
     
     /// 刷新数据
     func refreshData() {
-        // TODO: 使用ESPullToRefresh触发刷新
-        loadData(isRefresh: true)
+        collectionView.es_startPullToRefresh()
     }
     
     /// 处理cell点击事件（用于delegate转发）
@@ -246,7 +252,12 @@ class LikeListViewController: UIViewController {
     
     /// 结束刷新
     private func endRefreshing() {
-        // TODO: 使用ESPullToRefresh结束刷新
+        collectionView.es_stopPullToRefresh()
+        if !hasMoreData {
+            collectionView.es_noticeNoMoreData()
+        } else {
+            collectionView.es_resetNoMoreData()
+        }
     }
     
     /// 更新UI
@@ -256,11 +267,15 @@ class LikeListViewController: UIViewController {
         if dataList.count == 0 {
             collectionView.isHidden = true
             emptyView.isHidden = false
-            // TODO: 隐藏footer
+            collectionView.es_noticeNoMoreData()
         } else {
             collectionView.isHidden = false
             emptyView.isHidden = true
-            // TODO: 根据hasMoreData显示/隐藏footer
+            if hasMoreData {
+                collectionView.es_resetNoMoreData()
+            } else {
+                collectionView.es_noticeNoMoreData()
+            }
         }
     }
 }
@@ -275,6 +290,10 @@ extension LikeListViewController: UICollectionViewDataSource {
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: kLikeCellId, for: indexPath) as! MaterialCollectionViewCell
+        guard indexPath.item < dataList.count else {
+            KittenXError("LikeListViewController: indexPath.item(\(indexPath.item))超出数组范围(\(dataList.count))")
+            return cell
+        }
         let model = dataList[indexPath.item]
         cell.configure(with: model)
         return cell

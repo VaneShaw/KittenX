@@ -150,7 +150,7 @@ class LaunchViewController: UIViewController {
     /// 确保广告配置已加载并展示广告
     private func ensureAdConfigLoadedAndShowAd() {
         // 检查用户登录状态，未登录时不调用广告配置接口
-        guard UserManager.shared.isUserLoggedIn else {
+        guard UserManager.shared.isUserLoggedIn() else {
             KittenXLog("用户未登录，跳过广告配置加载，直接进入app")
             completeLaunchFlow()
             return

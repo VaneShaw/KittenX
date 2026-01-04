@@ -87,16 +87,6 @@ class MainTabBarController: UITabBarController {
         let subSelectedImage = UIImage(named: "tabbar_Subscribe_selected")?.withRenderingMode(.alwaysOriginal)
         subNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(subDefaultImage), selectedImage: resizeTabBarImage(subSelectedImage))
         
-        // TODO: 创建以下ViewController后取消注释
-        
-        // 创建我的控制器并包裹导航
-        // let profileVC = ProfileViewController()
-        // let profileNav = UINavigationController(rootViewController: profileVC)
-        // profileNav.setNavigationBarHidden(true, animated: false)
-        // let mineDefaultImage = UIImage(named: "tabbar_mine_default")?.withRenderingMode(.alwaysOriginal)
-        // let mineSelectedImage = UIImage(named: "tabbar_mine_selected")?.withRenderingMode(.alwaysOriginal)
-        // profileNav.tabBarItem = UITabBarItem(title: nil, image: resizeTabBarImage(mineDefaultImage), selectedImage: resizeTabBarImage(mineSelectedImage))
-        
         // 创建我的控制器并包裹导航
         let profileVC = ProfileViewController()
         let profileNav = UINavigationController(rootViewController: profileVC)
@@ -141,29 +131,41 @@ class MainTabBarController: UITabBarController {
     
     /// 检查版本更新信息，如果有版本更新则先显示版本更新弹窗，关闭后再显示签到弹窗
     private func checkVersionUpdateAndMaybeShowSign() {
-        // 获取应用配置
-        guard let config = AppConfigManager.shared.getCachedConfig(),
-              let appInfo = config["latest_app_info"] as? [String: Any],
-              appInfo["app_version"] != nil else {
+        // 获取应用配置（AppConfigManager.getInstance().getAppConfig()）
+        guard let config = AppConfigManager.shared.getCachedConfig() else {
+            // 没有配置，直接显示签到弹窗
+            requestSignInfoAndMaybeShow()
+            return
+        }
+        
+        // 检查是否有版本更新信息（config.getNew_app_info() != null）
+        // 只要 new_app_info 不为 null 就显示版本更新弹窗，不进行版本比较
+        guard let appInfo = config.latestAppInfo else {
             // 没有版本更新，直接显示签到弹窗
             requestSignInfoAndMaybeShow()
             return
         }
         
-        // TODO: 创建VersionUpdateDialog后实现版本更新弹窗
-        // 有版本更新信息，先显示版本更新弹窗，等关闭后再显示签到弹窗
-        // VersionUpdateDialog.show(appInfo: appInfo) { [weak self] in
-        //     self?.requestSignInfoAndMaybeShow()
-        // }
+        // 有版本更新信息，构建VersionUpdateInfo（GetAppConfigApi.NewAppInfo）
+        var versionInfo = VersionUpdateInfo()
+        versionInfo.forceType = appInfo.forceType ?? 0 // forceType
+        versionInfo.appVersion = appInfo.appVersion ?? "" // appVersion
+        versionInfo.updateMsg = appInfo.updateMsg ?? "" // updateMsg
+        versionInfo.appUrl = appInfo.appUrl ?? "" // appUrl
+        versionInfo.appCode = appInfo.appCode ?? "ios" // appCode
+        versionInfo.appSize = appInfo.appSize ?? "" // appSize
         
-        // 暂时直接显示签到弹窗
-        requestSignInfoAndMaybeShow()
+        // 先显示版本更新弹窗，等关闭后再显示签到弹窗（VersionUpdateDialog.showWithListener）
+        VersionUpdateDialog.show(appInfo: versionInfo, onDismiss: { [weak self] in
+            // 版本更新弹窗关闭后，显示签到弹窗
+            self?.requestSignInfoAndMaybeShow()
+        })
     }
     
     /// 请求签到信息并可能显示签到弹窗
     private func requestSignInfoAndMaybeShow() {
-        // TODO: 创建SignInDialog后实现签到弹窗
-        // SignInDialog.show()
+        // 调用SignInDialog.show，内部会请求数据并判断是否显示
+        SignInDialog.show()
     }
 }
 

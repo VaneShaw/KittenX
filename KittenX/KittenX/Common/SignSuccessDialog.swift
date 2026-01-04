@@ -95,7 +95,7 @@ class SignSuccessDialog: UIView {
     private var reward: Int = 0
     private var customTitle: String?
     private var showWatchAdButton: Bool = false
-    private var isHidden: Bool = false
+    private var isDialogHidden: Bool = false
     
     // 静态变量：保存所有显示的弹窗实例
     private static var allDialogs: [SignSuccessDialog] = []
@@ -137,8 +137,8 @@ class SignSuccessDialog: UIView {
     /// 隐藏所有显示的签到成功弹窗（但不销毁，用于开屏广告显示时）
     static func hideAll() {
         for dialog in allDialogs {
-            if !dialog.isHidden {
-                dialog.isHidden = true
+            if !dialog.isDialogHidden {
+                dialog.isDialogHidden = true
                 dialog.isHidden = true
             }
         }
@@ -147,8 +147,8 @@ class SignSuccessDialog: UIView {
     /// 重新显示所有隐藏的签到成功弹窗（用于开屏广告关闭后）
     static func showAllHidden() {
         for dialog in allDialogs {
-            if dialog.isHidden {
-                dialog.isHidden = false
+            if dialog.isDialogHidden {
+                dialog.isDialogHidden = false
                 dialog.isHidden = false
             }
         }
@@ -250,6 +250,7 @@ class SignSuccessDialog: UIView {
     
     @objc private func watchAdButtonTapped() {
         // 点击看广告按钮时，先隐藏当前弹窗
+        isDialogHidden = true
         isHidden = true
         
         // 展示激励广告
@@ -260,10 +261,11 @@ class SignSuccessDialog: UIView {
                 self?.dismiss()
                 // 显示获得金币弹窗
                 SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
-            }, failure: nil)
+            }, failure: { _ in })
         }, failure: { [weak self] error in
             KittenXLog("展示激励广告失败: \(error.localizedDescription)")
             // 广告展示失败，重新显示弹窗
+            self?.isDialogHidden = false
             self?.isHidden = false
         })
     }

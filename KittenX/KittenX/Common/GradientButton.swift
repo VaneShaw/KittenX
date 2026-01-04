@@ -63,7 +63,7 @@ class GradientButton: UIButton {
     private func setupUI() {
         // 设置文字样式
         setTitleColor(UIColor.hex(0x333333), for: .normal)
-        titleLabel?.font = UIFont.medium(16)
+        titleLabel?.font = UIFont.bold(16)
         
         // 创建渐变层
         layer.insertSublayer(gradientLayer, at: 0)
@@ -89,6 +89,10 @@ class GradientButton: UIButton {
     // MARK: - Update
     
     private func updateGradientColors() {
+        // 防止颜色为 nil 导致崩溃
+        guard gradientStartColor != nil && gradientEndColor != nil else {
+            return
+        }
         gradientLayer.colors = [
             gradientStartColor.cgColor,
             gradientEndColor.cgColor
@@ -111,11 +115,16 @@ class GradientButton: UIButton {
     ///   - startColor: 渐变起始颜色
     ///   - endColor: 渐变结束颜色
     /// - Returns: GradientButton实例
-    static func button(title: String, startColor: UIColor, endColor: UIColor) -> GradientButton {
+    static func button(title: String, startColor: UIColor?, endColor: UIColor?) -> GradientButton {
         let button = GradientButton()
         button.setTitle(title, for: .normal)
-        button.gradientStartColor = startColor
-        button.gradientEndColor = endColor
+        // 只有当颜色不为 nil 时才设置，否则使用默认值
+        if let startColor = startColor {
+            button.gradientStartColor = startColor
+        }
+        if let endColor = endColor {
+            button.gradientEndColor = endColor
+        }
         return button
     }
     
@@ -123,7 +132,7 @@ class GradientButton: UIButton {
     /// - Parameter title: 按钮标题
     /// - Returns: GradientButton实例
     static func button(title: String) -> GradientButton {
-        return button(title: title, startColor: UIColor(red: 0.2, green: 0.8, blue: 0.4, alpha: 1.0), endColor: UIColor(red: 0.0, green: 0.6, blue: 0.7, alpha: 1.0))
+        return button(title: title, startColor: nil, endColor: nil)
     }
 }
 

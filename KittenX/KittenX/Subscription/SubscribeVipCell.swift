@@ -9,7 +9,7 @@ import UIKit
 import SnapKit
 
 /// SubscribeVipCell代理协议
-@objc protocol SubscribeVipCellDelegate: AnyObject {
+protocol SubscribeVipCellDelegate: AnyObject {
     func subscribeVipCell(_ cell: SubscribeVipCell, didSelectItem item: VipItemModel)
 }
 
@@ -20,7 +20,7 @@ class SubscribeVipCell: UICollectionViewCell {
     
     weak var delegate: SubscribeVipCellDelegate?
     var vipItem: VipItemModel?
-    var isSelected: Bool = false {
+    override var isSelected: Bool {
         didSet {
             updateSelectedState(isSelected)
         }

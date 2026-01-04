@@ -148,7 +148,7 @@ class SubscribeDialog: UIView {
     
     private var priceCardGradientLayer: CAGradientLayer?
     
-    private var remainingSeconds: Int = Self.kCountdownDuration
+    private var remainingSeconds: Int = SubscribeDialog.kCountdownDuration
     private var countdownTimer: Timer?
     
     private var payMoney: String?
@@ -196,10 +196,52 @@ class SubscribeDialog: UIView {
         fatalError("init(coder:) has not been implemented")
     }
     
+    // MARK: - Helper Methods
+    
+    /// 安全地获取当前 key window
+    private func getKeyWindow() -> UIWindow? {
+        var window: UIWindow?
+        
+        if #available(iOS 13.0, *) {
+            // iOS 13+ 从所有connectedScenes中查找window
+            for scene in UIApplication.shared.connectedScenes {
+                if let windowScene = scene as? UIWindowScene {
+                    // 优先查找激活的scene
+                    if windowScene.activationState == .foregroundActive {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
+                }
+            }
+            
+            // 如果还没找到，尝试从所有scene中查找
+            if window == nil {
+                for scene in UIApplication.shared.connectedScenes {
+                    if let windowScene = scene as? UIWindowScene {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
+                }
+            }
+        } else {
+            // iOS 12及以下版本
+            window = UIApplication.shared.delegate?.window ?? nil
+            if window == nil {
+                window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            }
+        }
+        
+        return window
+    }
+    
     // MARK: - Setup UI
     
     private func setupUI() {
-        guard let window = UIApplication.shared.windows.first(where: { $0.isKeyWindow }) else {
+        guard let window = getKeyWindow() else {
             return
         }
         frame = window.bounds
@@ -495,7 +537,7 @@ class SubscribeDialog: UIView {
         
         // 如果本地配置不存在或解析失败，尝试从服务器获取最新配置
         AppConfigManager.shared.getAppConfig(success: { [weak self] config in
-            if !self?.updateVipDiscountTips(config: config) ?? true {
+            if !(self?.updateVipDiscountTips(config: config) ?? true) {
                 self?.applyBottomDescText(LocalString("订阅提示默认"))
             }
         }, failure: { [weak self] _ in
@@ -503,8 +545,8 @@ class SubscribeDialog: UIView {
         })
     }
     
-    private func updateVipDiscountTips(config: [String: Any]) -> Bool {
-        guard let vipDiscountTips = config["vip_discount_tips"] as? String, !vipDiscountTips.isEmpty else {
+    private func updateVipDiscountTips(config: AppConfigModel) -> Bool {
+        guard let vipDiscountTips = config.vipDiscountTips, !vipDiscountTips.isEmpty else {
             return false
         }
         
@@ -741,7 +783,7 @@ extension SubscribeDialog: ApplePayManagerDelegate {
         // 刷新用户信息
         UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
             // 刷新完成
-        }, failure: nil)
+        }, failure: { _ in })
         
         // 清除缓存的订单信息（如果存在）
         if let transactionId = transaction.transactionIdentifier {

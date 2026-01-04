@@ -47,9 +47,9 @@ class ImageUploadManager {
         // Step 1: 压缩图片
         progress?(0.1, LocalString("正在压缩图片..."))
         
-        // TODO: 实现图片压缩功能
-        // 这里先使用原始图片
-        guard let imageData = image.jpegData(compressionQuality: 0.8) else {
+        // 使用ImageCompressor压缩图片到最大2MB
+        let maxBytes = 2 * 1024 * 1024 // 2MB
+        guard let imageData = ImageCompressor.compressImage(image, toMaxBytes: maxBytes) else {
             let error = NSError(domain: "ImageUploadManager", code: -1002, userInfo: [NSLocalizedDescriptionKey: LocalString("图片压缩失败")])
             failure(error)
             return

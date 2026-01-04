@@ -79,11 +79,17 @@ struct ModelHelper {
     /// - Parameter model: 模型实例
     /// - Returns: 字典对象
     static func toDictionary<T: Encodable>(_ model: T) -> [String: Any] {
-        guard let jsonData = try? JSONEncoder().encode(model),
-              let dictionary = try? JSONSerialization.jsonObject(with: jsonData, options: []) as? [String: Any] else {
+        do {
+            let jsonData = try JSONEncoder().encode(model)
+            guard let dictionary = try JSONSerialization.jsonObject(with: jsonData, options: []) as? [String: Any] else {
+                KittenXError("模型转换为字典失败：JSON对象不是字典类型")
+                return [:]
+            }
+            return dictionary
+        } catch {
+            KittenXError("模型转换为字典失败: \(error.localizedDescription)")
             return [:]
         }
-        return dictionary
     }
     
     /// 转换为JSON字符串

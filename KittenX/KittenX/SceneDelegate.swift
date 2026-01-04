@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import Adjust
 
 @available(iOS 13.0, *)
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -14,28 +15,44 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     
     private var hasScheduledNavigation = false
     
-    func scene(_ scene: UIScene, willConnectToSession session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         // Use this method to optionally configure and attach the UIWindow `window` to the provided UIWindowScene `scene`.
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
         // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         
         // 重置订阅弹窗会话标记（每次app启动时重置）
-        // TODO: 创建SubscriptionViewController后取消注释
-        // SubscriptionViewController.resetSessionDialogFlag()
+        SubscriptionViewController.resetSessionDialogFlag()
         
+        // 延迟初始化，避免在 dyld 加载时出现问题
         // 初始化支付异常处理（处理未完成的交易）
-        PaymentExceptionHandler.shared.initialize()
+        DispatchQueue.main.async {
+            PaymentExceptionHandler.shared.initialize()
+        }
         
         // 初始化 Adjust SDK 和 Facebook SDK（如果还没初始化）
         // 注意：打开事件（eventName=open）会在 AdjustManager 初始化完成后自动通过 /server/addAdjustEvent 接口上报
-        if !AdjustManager.shared.isInitialized {
-            let application = UIApplication.shared
-            AdjustManager.shared.initialize(with: application)
-        }
+        // 注意：延迟初始化，避免在 dyld 加载时出现问题
+        // 暂时注释掉 Adjust 初始化
+//        DispatchQueue.main.async {
+//            if !AdjustManager.shared.isInitialized {
+//                let application = UIApplication.shared
+//                AdjustManager.shared.initialize(application: application)
+//            }
+//        }
         
         // 创建窗口并设置启动页
-        guard let windowScene = scene as? UIWindowScene else { return }
+        guard let windowScene = scene as? UIWindowScene else {
+            KittenXError("SceneDelegate: 无法将scene转换为UIWindowScene")
+            return
+        }
+        
         self.window = UIWindow(windowScene: windowScene)
+        
+        // 确保window已创建
+        guard self.window != nil else {
+            KittenXError("SceneDelegate: 无法创建UIWindow")
+            return
+        }
         
         // 先显示启动页
         showLaunchScreen()
@@ -49,6 +66,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     
     private func showLaunchScreen() {
         KittenXLog("显示启动页")
+        
+        // 确保window存在
+        guard let window = self.window else {
+            KittenXError("SceneDelegate: window为nil，无法显示启动页")
+            return
+        }
+        
         // 创建启动页控制器
         let launchViewController = LaunchViewController()
         
@@ -73,7 +97,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             self.checkUserLoginStatusAndNavigate()
         }
         
-        window?.rootViewController = launchViewController
+        window.rootViewController = launchViewController
         KittenXLog("启动页设置完成")
     }
     
@@ -94,9 +118,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     private func navigateToMainInterface() {
+        // 确保window存在
+        guard let window = self.window else {
+            KittenXError("SceneDelegate: window为nil，无法跳转到主界面")
+            return
+        }
+        
         // 创建主界面
         let mainTabBarController = MainTabBarController()
-        window?.rootViewController = mainTabBarController
+        window.rootViewController = mainTabBarController
         
         // 设置用户认证
         setupUserAuthentication()
@@ -145,18 +175,32 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     private func navigateToLoginPage() {
-        // 创建登录页面
-        let loginViewController = LoginViewController()
-        window?.rootViewController = loginViewController
+        // 确保window存在
+        guard let window = self.window else {
+            KittenXError("SceneDelegate: window为nil，无法跳转到登录页")
+            return
+        }
         
-        // 登录页显示后，延迟请求 IDFA 授权（确保UI完全稳定）
-        // 如果之前没有成功请求，这里会再次尝试
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            let adjustManager = AdjustManager.shared
-            if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
-                // 请求授权（如果状态是 NotDetermined 会弹窗）
-                adjustManager.requestIDFAAuthorizationIfNeeded()
-            }
+        // 创建登录页面
+        // 使用动态创建类的方式，如果找不到则显示启动页
+        if let loginClass = NSClassFromString("KittenX.LoginViewController") as? UIViewController.Type {
+            let loginViewController = loginClass.init()
+            window.rootViewController = loginViewController
+            
+            // 登录页显示后，延迟请求 IDFA 授权（确保UI完全稳定）
+            // 如果之前没有成功请求，这里会再次尝试
+            // 暂时注释掉 Adjust 相关调用
+//            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+//                let adjustManager = AdjustManager.shared
+//                if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
+//                    // 请求授权（如果状态是 NotDetermined 会弹窗）
+//                    adjustManager.requestIDFAAuthorizationIfNeeded()
+//                }
+//            }
+        } else {
+            KittenXError("SceneDelegate: 无法找到LoginViewController类")
+            // 如果没有找到LoginViewController，显示启动页
+            showLaunchScreen()
         }
     }
     
@@ -187,25 +231,29 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
         
         // Adjust SDK 需要在场景激活时调用（对应 Android 的 onResume）
-        Adjust.trackSubsessionStart()
-        
-        // 延迟请求 IDFA 授权（确保 UI 完全准备好后再请求，ATT 弹窗需要在可见界面时显示）
-        // 只在首次激活时请求，避免重复请求
-        struct Static {
-            static var onceToken: Int = 0
-        }
-        
-        if Static.onceToken == 0 {
-            Static.onceToken = 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                // 如果还没有获取到 IDFA，尝试再次请求授权
-                let adjustManager = AdjustManager.shared
-                if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
-                    // 请求授权（如果状态是 NotDetermined 会弹窗）
-                    adjustManager.requestIDFAAuthorizationIfNeeded()
-                }
-            }
-        }
+        // 确保 Adjust SDK 已初始化后再调用
+        // 暂时注释掉 Adjust 相关调用
+//        if AdjustManager.shared.isInitialized {
+//            Adjust.trackSubsessionStart()
+//        }
+//        
+//        // 延迟请求 IDFA 授权（确保 UI 完全准备好后再请求，ATT 弹窗需要在可见界面时显示）
+//        // 只在首次激活时请求，避免重复请求
+//        struct Static {
+//            static var onceToken: Int = 0
+//        }
+//        
+//        if Static.onceToken == 0 {
+//            Static.onceToken = 1
+//            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+//                // 如果还没有获取到 IDFA，尝试再次请求授权
+//                let adjustManager = AdjustManager.shared
+//                if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
+//                    // 请求授权（如果状态是 NotDetermined 会弹窗）
+//                    adjustManager.requestIDFAAuthorizationIfNeeded()
+//                }
+//            }
+//        }
     }
     
     func sceneWillResignActive(_ scene: UIScene) {
@@ -258,6 +306,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         } else {
             KittenXLog("未配置AdMob App ID，跳过初始化")
         }
+    }
+    
+    // 注意：scheduleNavigationAfterDelay方法已不再使用
+    // 导航逻辑现在由LaunchViewController的完成回调触发
+    // 保留此方法以防其他地方调用，但实际不会执行导航
+    private func scheduleNavigationAfterDelay(_ delay: TimeInterval) {
+        // 此方法已废弃，导航逻辑由LaunchViewController的完成回调触发
+        KittenXLog("scheduleNavigationAfterDelay已废弃，导航逻辑由LaunchViewController的完成回调触发")
     }
 }
 

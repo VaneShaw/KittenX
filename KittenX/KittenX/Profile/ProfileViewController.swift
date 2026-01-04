@@ -522,12 +522,14 @@ class ProfileViewController: UIViewController {
             return
         }
         
-        // TODO: 根据VIP状态更新UI
-        // if userInfo.isVipUser && !userInfo.isVipExpired {
-        //     // VIP用户，隐藏订阅按钮或显示VIP标识
-        // } else {
-        //     // 非VIP用户，显示订阅按钮
-        // }
+        // 根据VIP状态更新UI
+        if userInfo.isVipUser && !userInfo.isVipExpired {
+            // VIP用户，隐藏订阅按钮或显示VIP标识
+            subscribeButton.isHidden = true
+        } else {
+            // 非VIP用户，显示订阅按钮
+            subscribeButton.isHidden = false
+        }
     }
     
     // MARK: - Tab Actions
@@ -536,14 +538,18 @@ class ProfileViewController: UIViewController {
         guard currentTabIndex != 0 else { return }
         currentTabIndex = 0
         updateTabState()
-        // TODO: 滚动到生成列表
+        // 滚动到生成列表
+        isProgrammaticScroll = true
+        pagesScrollView.setContentOffset(CGPoint(x: 0, y: 0), animated: true)
     }
     
     @objc private func onLikeTabClick() {
         guard currentTabIndex != 1 else { return }
         currentTabIndex = 1
         updateTabState()
-        // TODO: 滚动到点赞列表
+        // 滚动到点赞列表
+        isProgrammaticScroll = true
+        pagesScrollView.setContentOffset(CGPoint(x: Screen.width, y: 0), animated: true)
     }
     
     private func updateTabState() {
@@ -596,7 +602,7 @@ class ProfileViewController: UIViewController {
     
     @objc private func onSubscribeClick() {
         // 跳转到订阅页面（第三个tab）
-        if let tabBarController = tabBarController, tabBarController.viewControllers.count > 2 {
+        if let tabBarController = tabBarController, let viewControllers = tabBarController.viewControllers, viewControllers.count > 2 {
             tabBarController.selectedIndex = 2
         }
     }
@@ -653,7 +659,25 @@ class ProfileViewController: UIViewController {
 extension ProfileViewController: UIScrollViewDelegate {
     
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        // TODO: 同步Tab状态
+        // 同步Tab状态
+        guard !isProgrammaticScroll else { return }
+        
+        let offsetX = scrollView.contentOffset.x
+        let pageWidth = Screen.width
+        let newTabIndex = Int(round(offsetX / pageWidth))
+        
+        if newTabIndex != currentTabIndex && newTabIndex >= 0 && newTabIndex <= 1 {
+            currentTabIndex = newTabIndex
+            updateTabState()
+        }
+    }
+    
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        isProgrammaticScroll = false
+    }
+    
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        isProgrammaticScroll = false
     }
 }
 

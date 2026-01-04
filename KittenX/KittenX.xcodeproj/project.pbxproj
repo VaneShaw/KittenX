@@ -47,16 +47,22 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		107BF4F82EF2F61000DE78CC /* KittenX */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = KittenX;
 			sourceTree = "<group>";
 		};
 		107BF5062EF2F61100DE78CC /* KittenXTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = KittenXTests;
 			sourceTree = "<group>";
 		};
 		107BF5102EF2F61100DE78CC /* KittenXUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = KittenXUITests;
 			sourceTree = "<group>";
 		};
@@ -347,12 +353,8 @@
 			);
 			inputFileListPaths = (
 			);
-			inputPaths = (
-			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;

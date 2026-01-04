@@ -56,14 +56,14 @@ class ESPullToRefreshHelper {
     /// - Parameter scrollView: 包含刷新组件的 ScrollView
     static func updateLocalizationForScrollView(_ scrollView: UIScrollView) {
         // 更新 Header
-        if let header = scrollView.es.header {
+        if let header = scrollView.header {
             if let animator = header.animator as? CustomRefreshHeaderAnimator {
                 animator.updateLocalization()
             }
         }
         
         // 更新 Footer
-        if let footer = scrollView.es.footer {
+        if let footer = scrollView.footer {
             if let animator = footer.animator as? CustomRefreshFooterAnimator {
                 animator.updateLocalization()
             }
@@ -76,6 +76,12 @@ class ESPullToRefreshHelper {
 /// 自定义下拉刷新 Animator（支持国际化）
 class CustomRefreshHeaderAnimator: ESRefreshHeaderAnimator {
     
+    private lazy var containerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        return view
+    }()
+    
     private lazy var indicatorView: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .medium)
         indicator.color = .white
@@ -87,43 +93,103 @@ class CustomRefreshHeaderAnimator: ESRefreshHeaderAnimator {
         let label = UILabel()
         label.textColor = .white
         label.font = UIFont.regular(14)
-        label.textAlignment = .center
+        label.textAlignment = .left
         return label
     }()
     
-    override init() {
-        super.init()
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        // 先调用父类 init，父类会添加默认的 subviews (imageView, titleLabel, indicatorView)
+        // 然后设置我们的自定义 UI
         setupUI()
         updateLocalization()
+        // 立即隐藏默认的 subviews（父类已经添加了它们）
+        hideDefaultSubviews()
+    }
+    
+    convenience init() {
+        self.init(frame: .zero)
+    }
+    
+    required init(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // 每次布局时都隐藏默认的 subviews（避免中英文重叠）
+        hideDefaultSubviews()
+    }
+    
+    override func willMove(toSuperview newSuperview: UIView?) {
+        super.willMove(toSuperview: newSuperview)
+        // 在添加到父视图后，隐藏默认的 subviews
+        if newSuperview != nil {
+            DispatchQueue.main.async { [weak self] in
+                self?.hideDefaultSubviews()
+            }
+        }
+    }
+    
+    /// 隐藏 ESPullToRefresh 默认的 subviews
+    private func hideDefaultSubviews() {
+        // ESRefreshHeaderAnimator 有默认的 imageView, titleLabel, indicatorView
+        // 这些是在父类的 init 中添加的，我们需要移除它们
+        // 遍历所有 subviews，移除不是我们自定义的视图
+        let ourSubviews = Set(containerView.subviews + [containerView])
+        var subviewsToRemove: [UIView] = []
+        for subview in subviews {
+            // 如果不是我们的自定义视图，可能是默认的视图，移除它
+            if !ourSubviews.contains(subview) {
+                // 检查是否是默认的 indicator、label 或 imageView
+                if subview is UIActivityIndicatorView || subview is UILabel || subview is UIImageView {
+                    subviewsToRemove.append(subview)
+                }
+            }
+        }
+        // 移除默认视图，避免占用空间和重叠
+        for subview in subviewsToRemove {
+            subview.removeFromSuperview()
+        }
     }
     
     private func setupUI() {
         backgroundColor = .clear
         
-        addSubview(indicatorView)
-        addSubview(statusLabel)
+        // 使用容器视图来避免与 ESPullToRefresh 默认样式重叠
+        addSubview(containerView)
+        containerView.addSubview(indicatorView)
+        containerView.addSubview(statusLabel)
         
-        indicatorView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview().offset(-50)
-            make.centerY.equalToSuperview()
+        // 容器视图居中
+        containerView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.height.equalTo(44)
+            make.width.greaterThanOrEqualTo(120)
         }
         
-        statusLabel.snp.makeConstraints { make in
-            make.left.equalTo(indicatorView.snp.right).offset(10)
+        // Indicator 在左侧
+        indicatorView.snp.makeConstraints { make in
+            make.left.equalToSuperview()
             make.centerY.equalToSuperview()
-            make.right.lessThanOrEqualToSuperview().offset(-20)
+            make.width.height.equalTo(20)
+        }
+        
+        // Label 在 Indicator 右侧
+        statusLabel.snp.makeConstraints { make in
+            make.left.equalTo(indicatorView.snp.right).offset(8)
+            make.centerY.equalToSuperview()
+            make.right.equalToSuperview()
         }
     }
     
     /// 更新国际化文案
     func updateLocalization() {
         // 根据当前状态更新文案
-        refresh(state: state)
+        updateStatusForState(state)
     }
     
-    override func refresh(state: ESRefreshViewState) {
-        super.refresh(state: state)
-        
+    private func updateStatusForState(_ state: ESRefreshViewState) {
         switch state {
         case .pullToRefresh:
             statusLabel.text = LocalString("下拉可以刷新")
@@ -131,12 +197,29 @@ class CustomRefreshHeaderAnimator: ESRefreshHeaderAnimator {
         case .releaseToRefresh:
             statusLabel.text = LocalString("释放立即刷新")
             indicatorView.stopAnimating()
-        case .refreshing:
+        case .refreshing, .autoRefreshing:
             statusLabel.text = LocalString("正在刷新...")
             indicatorView.startAnimating()
         default:
             break
         }
+    }
+    
+    override func refresh(view: ESRefreshComponent, stateDidChange state: ESRefreshViewState) {
+        super.refresh(view: view, stateDidChange: state)
+        updateStatusForState(state)
+    }
+    
+    override func refreshAnimationBegin(view: ESRefreshComponent) {
+        super.refreshAnimationBegin(view: view)
+        indicatorView.startAnimating()
+        statusLabel.text = LocalString("正在刷新...")
+    }
+    
+    override func refreshAnimationEnd(view: ESRefreshComponent) {
+        super.refreshAnimationEnd(view: view)
+        indicatorView.stopAnimating()
+        statusLabel.text = LocalString("下拉可以刷新")
     }
 }
 
@@ -160,39 +243,105 @@ class CustomRefreshFooterAnimator: ESRefreshFooterAnimator {
         return label
     }()
     
-    override init() {
-        super.init()
+    private lazy var containerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        return view
+    }()
+    
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        // 先调用父类 init，父类会添加默认的 subviews (titleLabel, indicatorView)
+        // 然后设置我们的自定义 UI
         setupUI()
         updateLocalization()
+        // 立即移除默认的 subviews（父类已经添加了它们）
+        hideDefaultSubviews()
+    }
+    
+    convenience init() {
+        self.init(frame: .zero)
+    }
+    
+    required init(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // 每次布局时都检查并移除默认的 subviews（避免中英文重叠）
+        hideDefaultSubviews()
+    }
+    
+    override func willMove(toSuperview newSuperview: UIView?) {
+        super.willMove(toSuperview: newSuperview)
+        // 在添加到父视图后，移除默认的 subviews
+        if newSuperview != nil {
+            DispatchQueue.main.async { [weak self] in
+                self?.hideDefaultSubviews()
+            }
+        }
+    }
+    
+    /// 隐藏 ESPullToRefresh 默认的 subviews
+    private func hideDefaultSubviews() {
+        // ESRefreshFooterAnimator 有默认的 titleLabel, indicatorView
+        // 这些是在父类的 init 中添加的，我们需要移除它们
+        // 遍历所有 subviews，移除不是我们自定义的视图
+        let ourSubviews = Set(containerView.subviews + [containerView])
+        var subviewsToRemove: [UIView] = []
+        for subview in subviews {
+            // 如果不是我们的自定义视图，可能是默认的视图，移除它
+            if !ourSubviews.contains(subview) {
+                // 检查是否是默认的 indicator 或 label
+                if subview is UIActivityIndicatorView || subview is UILabel {
+                    subviewsToRemove.append(subview)
+                }
+            }
+        }
+        // 移除默认视图，避免占用空间和重叠
+        for subview in subviewsToRemove {
+            subview.removeFromSuperview()
+        }
     }
     
     private func setupUI() {
         backgroundColor = .clear
         
-        addSubview(indicatorView)
-        addSubview(statusLabel)
+        // 使用容器视图来避免与 ESPullToRefresh 默认样式重叠
+        addSubview(containerView)
+        containerView.addSubview(indicatorView)
+        containerView.addSubview(statusLabel)
         
-        indicatorView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview().offset(-50)
-            make.centerY.equalToSuperview()
+        // 容器视图居中
+        containerView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.height.equalTo(44)
+            make.width.greaterThanOrEqualTo(120)
         }
         
-        statusLabel.snp.makeConstraints { make in
-            make.left.equalTo(indicatorView.snp.right).offset(10)
+        // Indicator 在左侧
+        indicatorView.snp.makeConstraints { make in
+            make.left.equalToSuperview()
             make.centerY.equalToSuperview()
-            make.right.lessThanOrEqualToSuperview().offset(-20)
+            make.width.height.equalTo(20)
+        }
+        
+        // Label 在 Indicator 右侧
+        statusLabel.snp.makeConstraints { make in
+            make.left.equalTo(indicatorView.snp.right).offset(8)
+            make.centerY.equalToSuperview()
+            make.right.equalToSuperview()
         }
     }
     
     /// 更新国际化文案
     func updateLocalization() {
         // 根据当前状态更新文案
-        refresh(state: state)
+        updateStatusForState(state)
     }
     
-    override func refresh(state: ESRefreshViewState) {
-        super.refresh(state: state)
-        
+    private func updateStatusForState(_ state: ESRefreshViewState) {
         switch state {
         case .pullToRefresh:
             statusLabel.text = LocalString("上拉可以加载")
@@ -200,7 +349,7 @@ class CustomRefreshFooterAnimator: ESRefreshFooterAnimator {
         case .releaseToRefresh:
             statusLabel.text = LocalString("释放立即加载")
             indicatorView.stopAnimating()
-        case .refreshing:
+        case .refreshing, .autoRefreshing:
             statusLabel.text = LocalString("正在加载...")
             indicatorView.startAnimating()
         case .noMoreData:
@@ -209,6 +358,23 @@ class CustomRefreshFooterAnimator: ESRefreshFooterAnimator {
         default:
             break
         }
+    }
+    
+    override func refresh(view: ESRefreshComponent, stateDidChange state: ESRefreshViewState) {
+        super.refresh(view: view, stateDidChange: state)
+        updateStatusForState(state)
+    }
+    
+    override func refreshAnimationBegin(view: ESRefreshComponent) {
+        super.refreshAnimationBegin(view: view)
+        indicatorView.startAnimating()
+        statusLabel.text = LocalString("正在加载...")
+    }
+    
+    override func refreshAnimationEnd(view: ESRefreshComponent) {
+        super.refreshAnimationEnd(view: view)
+        indicatorView.stopAnimating()
+        statusLabel.text = LocalString("上拉可以加载")
     }
 }
 
@@ -219,7 +385,15 @@ extension UIScrollView {
     /// 添加下拉刷新（已国际化）
     /// - Parameter handler: 刷新回调
     func es_addPullToRefresh(handler: @escaping () -> Void) {
+        // 先移除已存在的刷新组件，避免重复添加
+        if self.header != nil {
+            self.es.removeRefreshHeader()
+        }
+        
         let animator = ESPullToRefreshHelper.headerWithRefreshingBlock()
+        // 设置 animator 的高度，确保有足够空间显示内容
+        animator.trigger = 60
+        animator.executeIncremental = 60
         self.es.addPullToRefresh(animator: animator) {
             handler()
         }
@@ -228,6 +402,11 @@ extension UIScrollView {
     /// 添加上拉加载（已国际化）
     /// - Parameter handler: 加载回调
     func es_addInfiniteScrolling(handler: @escaping () -> Void) {
+        // 先移除已存在的加载组件，避免重复添加
+        if self.footer != nil {
+            self.es.removeRefreshFooter()
+        }
+        
         let animator = ESPullToRefreshHelper.footerWithRefreshingBlock()
         self.es.addInfiniteScrolling(animator: animator) {
             handler()

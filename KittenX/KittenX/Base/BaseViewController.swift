@@ -84,6 +84,9 @@ class BaseViewController: UIViewController {
         if #available(iOS 13.0, *) {
             // iOS 13+ 使用新的状态栏管理方式
             overrideUserInterfaceStyle = .dark
+        } else {
+            // iOS 13 以下使用旧的方式
+            UIApplication.shared.statusBarStyle = .lightContent
         }
     }
     
@@ -116,6 +119,36 @@ class BaseViewController: UIViewController {
         customBackButton.isHidden = !showBackButton
     }
     
+    // MARK: - Helper Methods
+    
+    /// 创建一个默认的返回箭头图标
+    private func createDefaultBackImage() -> UIImage? {
+        // 创建一个默认的返回箭头图标
+        let size = CGSize(width: 20, height: 20)
+        UIGraphicsBeginImageContextWithOptions(size, false, 0.0)
+        
+        guard let context = UIGraphicsGetCurrentContext() else {
+            return nil
+        }
+        
+        context.setStrokeColor(UIColor.white.cgColor)
+        context.setLineWidth(2.0)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        
+        // 绘制返回箭头
+        context.move(to: CGPoint(x: 12, y: 6))
+        context.addLine(to: CGPoint(x: 6, y: 10))
+        context.addLine(to: CGPoint(x: 12, y: 14))
+        
+        context.strokePath()
+        
+        let image = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+        
+        return image
+    }
+    
     // MARK: - Public Methods
     
     /// 将返回按钮移到最上层，确保不被其他视图遮挡
@@ -145,7 +178,8 @@ class BaseViewController: UIViewController {
             dismiss(animated: true, completion: nil)
         } else {
             // 其他情况，尝试从window中移除
-            if let window = UIApplication.shared.windows.first,
+            if let window = UIApplication.shared.delegate?.window,
+               let window = window,
                window.rootViewController == self {
                 // 如果是根视图控制器，可能需要特殊处理
                 KittenXError("警告：尝试从根视图控制器返回")
@@ -161,6 +195,12 @@ class BaseViewController: UIViewController {
     
     override var prefersStatusBarHidden: Bool {
         return false
+    }
+    
+    // MARK: - Deinitialization
+    
+    nonisolated deinit {
+        // Base deinit - 子类可以重写
     }
     
     // MARK: - Memory Warning

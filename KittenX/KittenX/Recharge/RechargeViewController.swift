@@ -339,7 +339,7 @@ class RechargeViewController: BaseViewController {
     
     private func setupApplePay() {
         applePayManager = ApplePayManager.shared
-        applePayManager?.addDelegate(self)
+        applePayManager?.initialize(delegate: self)
     }
     
     // MARK: - Data Loading
@@ -635,7 +635,7 @@ class RechargeViewController: BaseViewController {
                     self?.updateWatchAdButtonState()
                     SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
                 }
-            }, failure: nil)
+            }, failure: { _ in })
         }, failure: { error in
             KittenXError("展示激励广告失败: \(error.localizedDescription)")
         })
@@ -711,7 +711,7 @@ extension RechargeViewController: ApplePayManagerDelegate {
         
         // 清除缓存的订单信息（如果存在）
         if let transactionId = transaction.transactionIdentifier {
-            PaymentOrderCacheManager.shared.clearPendingOrder(forTransactionId: transactionId)
+            PaymentOrderCacheManager.shared.clearPendingOrder(transactionId: transactionId)
         }
     }
     

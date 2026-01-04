@@ -240,6 +240,7 @@ class UploadingViewController: BaseViewController {
     }
     
     deinit {
+        // 清理操作（deinit 中可以直接调用，不需要主线程）
         stopPolling()
         stopProgressStepsAnimation()
     }
@@ -605,6 +606,11 @@ class UploadingViewController: BaseViewController {
     
     /// 执行进度点闪动动画
     private func animateProgressSteps() {
+        // 确保数组不为空
+        guard !progressStepViews.isEmpty else {
+            return
+        }
+        
         // 重置所有点
         for stepView in progressStepViews {
             stepView.backgroundColor = UIColor(white: 0.3, alpha: 1.0)
@@ -620,7 +626,7 @@ class UploadingViewController: BaseViewController {
             currentStepView.alpha = 1.0
         }
         
-        // 移动到下一个点
+        // 移动到下一个点（确保数组不为空才执行取模运算）
         currentAnimatedStepIndex = (currentAnimatedStepIndex + 1) % progressStepViews.count
     }
     
@@ -692,8 +698,8 @@ class UploadingViewController: BaseViewController {
                 }
                 
                 if code == 0 {
-                    if let dataArray = dict["data"] as? [[String: Any]], !dataArray.isEmpty {
-                        let statusData = dataArray.first!
+                    if let dataArray = dict["data"] as? [[String: Any]], !dataArray.isEmpty,
+                       let statusData = dataArray.first {
                         self.updateUIWithStatusData(statusData)
                     } else {
                         KittenXLog("接口返回数据为空")
@@ -857,10 +863,7 @@ class UploadingViewController: BaseViewController {
                 )
                 
                 // 跳转到生成详情页（MaterialDetailPageTypeGenerateFromUploading）
-                // TODO: 扩展MaterialDetailViewController以支持pageType和createTask参数
-                // OC版本: initWithMaterialId:pageType:createTask:
-                // Swift版本当前只支持: init(materialId:)
-                let detailVC = MaterialDetailViewController(materialId: self.materialId)
+                let detailVC = MaterialDetailViewController(materialId: self.materialId, pageType: 1, createTask: createTask)
                 detailVC.hidesBottomBarWhenPushed = true
                 self.navigationController?.pushViewController(detailVC, animated: true)
             } else {
@@ -922,7 +925,7 @@ class UploadingViewController: BaseViewController {
     
     @objc private func vipButtonTapped(_ sender: UIButton) {
         // 跳转到VIP订阅页面（第三个tab）
-        if let tabBarController = self.tabBarController, tabBarController.viewControllers.count > 2 {
+        if let tabBarController = self.tabBarController, let viewControllers = tabBarController.viewControllers, viewControllers.count > 2 {
             tabBarController.selectedIndex = 2
         }
     }

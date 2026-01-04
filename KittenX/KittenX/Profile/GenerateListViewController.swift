@@ -9,6 +9,7 @@ import UIKit
 import SnapKit
 import SDWebImage
 import QuartzCore
+import ESPullToRefresh
 
 /// 通知名称：生成详情页删除成功
 extension Notification.Name {
@@ -33,7 +34,7 @@ class GenerateListViewController: UIViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.estimatedRowHeight = 300 // 根据安卓布局估算：16+15+15+220+12+24+16 = 约300
-        tableView.rowHeight = UITableViewAutomaticDimension
+        tableView.rowHeight = UITableView.automaticDimension
         // 设置 alwaysBounceVertical 为 YES，确保即使内容不够时也能触发下拉刷新
         tableView.alwaysBounceVertical = true
         // 设置 contentInsetAdjustmentBehavior，确保在嵌套滚动中刷新能正常工作
@@ -104,6 +105,7 @@ class GenerateListViewController: UIViewController {
         // 不在 viewDidLoad 中直接加载数据，等列表出现时再加载（listDidAppear）
     }
     
+    @MainActor
     deinit {
         removeNotifications()
     }
@@ -125,8 +127,12 @@ class GenerateListViewController: UIViewController {
     }
     
     private func setupRefresh() {
-        // TODO: 使用ESPullToRefresh实现下拉刷新和上拉加载
-        // 暂时使用手动刷新
+        tableView.es_addPullToRefresh { [weak self] in
+            self?.loadData(isRefresh: true)
+        }
+        tableView.es_addInfiniteScrolling { [weak self] in
+            self?.loadData(isRefresh: false)
+        }
     }
     
     private func setupNotifications() {
@@ -169,7 +175,8 @@ class GenerateListViewController: UIViewController {
     @objc private func languageDidChange(_ notification: Notification) {
         // 语言切换后更新刷新文案
         DispatchQueue.main.async { [weak self] in
-            // TODO: 更新ESPullToRefresh的国际化文案
+            guard let self = self else { return }
+            self.tableView.es_updateLocalization()
         }
     }
     
@@ -177,8 +184,7 @@ class GenerateListViewController: UIViewController {
     
     /// 刷新数据
     func refreshData() {
-        // TODO: 使用ESPullToRefresh触发刷新
-        loadData(isRefresh: true)
+        tableView.es_startPullToRefresh()
     }
     
     /// 根据createId删除item
@@ -269,7 +275,12 @@ class GenerateListViewController: UIViewController {
     
     /// 结束刷新
     private func endRefreshing() {
-        // TODO: 使用ESPullToRefresh结束刷新
+        tableView.es_stopPullToRefresh()
+        if !hasMoreData {
+            tableView.es_noticeNoMoreData()
+        } else {
+            tableView.es_resetNoMoreData()
+        }
     }
     
     /// 更新UI
@@ -279,11 +290,15 @@ class GenerateListViewController: UIViewController {
         if dataList.count == 0 {
             tableView.isHidden = true
             emptyView.isHidden = false
-            // TODO: 隐藏footer
+            tableView.es_noticeNoMoreData()
         } else {
             tableView.isHidden = false
             emptyView.isHidden = true
-            // TODO: 根据hasMoreData显示/隐藏footer
+            if hasMoreData {
+                tableView.es_resetNoMoreData()
+            } else {
+                tableView.es_noticeNoMoreData()
+            }
         }
     }
     
@@ -298,10 +313,7 @@ class GenerateListViewController: UIViewController {
         
         // 使用MaterialDetailViewController，传递pageType参数和createTask
         if createTask.materialId > 0 {
-            // TODO: 扩展MaterialDetailViewController以支持pageType和createTask参数
-            // OC版本: initWithMaterialId:pageType:createTask:
-            // Swift版本当前只支持: init(materialId:)
-            let vc = MaterialDetailViewController(materialId: createTask.materialId)
+            let vc = MaterialDetailViewController(materialId: createTask.materialId, pageType: 1, createTask: createTask)
             vc.hidesBottomBarWhenPushed = true
             
             navigationController?.pushViewController(vc, animated: true)
@@ -322,6 +334,10 @@ extension GenerateListViewController: UITableViewDataSource {
     
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: kGenerateCellId, for: indexPath) as! GenerateListCell
+        guard indexPath.row < dataList.count else {
+            KittenXError("GenerateListViewController: indexPath.row(\(indexPath.row))超出数组范围(\(dataList.count))")
+            return cell
+        }
         let model = dataList[indexPath.row]
         cell.configure(with: model)
         return cell
@@ -335,6 +351,10 @@ extension GenerateListViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         
+        guard indexPath.row < dataList.count else {
+            KittenXError("GenerateListViewController: didSelectRowAt indexPath.row(\(indexPath.row))超出数组范围(\(dataList.count))")
+            return
+        }
         let model = dataList[indexPath.row]
         
         // 防重复点击（600ms间隔，SystemClock.elapsedRealtime()）

@@ -62,8 +62,9 @@ target 'KittenX' do
   pod 'CocoaLumberjack/Swift'
   
   # MARK: - Firebase 基础能力（官方 Swift 支持）
-  pod 'Firebase/Analytics'
-  pod 'Firebase/Crashlytics'
+  # 暂时注释掉 Firebase，避免 GoogleDataTransport 自动初始化导致 crash
+  # pod 'Firebase/Analytics'
+  # pod 'Firebase/Crashlytics'
   
   # MARK: - AWS SDK for iOS - 用于S3上传（官方 Swift 支持）
   pod 'AWSCore'
@@ -104,6 +105,11 @@ post_install do |installer|
       # 优化构建
       if config.name == 'Debug'
         config.build_settings['ONLY_ACTIVE_ARCH'] = 'YES'
+        # 设置Debug模式的调试信息格式，使用dwarf-with-dsym可以避免DWARF错误
+        config.build_settings['DEBUG_INFORMATION_FORMAT'] = 'dwarf-with-dsym'
+      else
+        # Release模式使用dwarf-with-dsym
+        config.build_settings['DEBUG_INFORMATION_FORMAT'] = 'dwarf-with-dsym'
       end
       config.build_settings['VALIDATE_PRODUCT'] = 'NO'
       config.build_settings['SKIP_INSTALL'] = 'YES'
@@ -114,6 +120,15 @@ post_install do |installer|
       
       # Swift 版本设置
       config.build_settings['SWIFT_VERSION'] = '5.0'
+      
+      # 修复DWARF调试信息错误 - 使用更稳定的调试信息格式
+      if config.name == 'Debug'
+        config.build_settings['SWIFT_DEBUG_INFO_LEVEL'] = 'line-tables+dwarf'
+        # 禁用模块验证可以避免一些DWARF错误
+        config.build_settings['SWIFT_DISABLE_SAFETY_CHECKS'] = 'NO'
+        # 确保调试信息正确生成
+        config.build_settings['SWIFT_OPTIMIZATION_LEVEL'] = '-Onone'
+      end
     end
   end
 

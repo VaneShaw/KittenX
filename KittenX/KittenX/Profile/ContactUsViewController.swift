@@ -208,6 +208,7 @@ class ContactUsViewController: BaseViewController {
         bringBackButtonToFront()
     }
     
+    @MainActor
     deinit {
         NotificationCenter.default.removeObserver(self)
     }
@@ -419,7 +420,7 @@ class ContactUsViewController: BaseViewController {
                 if self?.uploadingCount == 0 {
                     SVProgressHUD.dismiss()
                 }
-                let errorMsg = (dict["message"] as? String) ?? LocalString("获取上传配置失败")
+                let errorMsg = (responseObject as? [String: Any])?["message"] as? String ?? LocalString("获取上传配置失败")
                 SVProgressHUD.showError(withStatus: errorMsg)
                 return
             }

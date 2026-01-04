@@ -66,14 +66,15 @@ class AdMobManager: NSObject {
     private(set) var currentConfigs: [AdMobConfigModel] = []
     
     /// 开屏广告
-    private var appOpenAd: GADAppOpenAd?
+    private var appOpenAd: AppOpenAd?
     private var appOpenAdLoadTime: Date?
     private var isLoadingAppOpenAd = false
     private var isShowingAppOpenAd = false
     
     /// 激励广告
-    private var rewardedAd: GADRewardedAd?
+    private var rewardedAd: RewardedAd?
     private var currentRewardedPlacement: AdMobPlacement = .signIn
+    private var isLoadingRewardedAd = false
     
     /// 剩余次数缓存
     private var leftRewardCountCache: [Int: Int] = [:]
@@ -92,6 +93,15 @@ class AdMobManager: NSObject {
     
     private override init() {
         super.init()
+        currentConfigs = []
+        leftRewardCountCache = [:]
+        isLoadingAppOpenAd = false
+        isLoadingRewardedAd = false
+        isShowingAppOpenAd = false
+        isLoadingAdConfig = false
+        pendingConfigSuccessBlocks = []
+        pendingConfigFailureBlocks = []
+        hasLoadedConfig = false
     }
     
     // MARK: - 初始化
@@ -112,7 +122,7 @@ class AdMobManager: NSObject {
         KittenXLog("初始化AdMob SDK，App ID: \(appId)")
         
         // 初始化Google Mobile Ads SDK
-        GADMobileAds.sharedInstance().start { [weak self] _ in
+        MobileAds.shared.start { [weak self] (status: InitializationStatus) in
             self?.isInitialized = true
             KittenXLog("AdMob SDK初始化完成")
         }
@@ -159,46 +169,73 @@ class AdMobManager: NSObject {
             
             self.isLoadingAdConfig = false
             
-            guard let dict = responseObject as? [String: Any],
-                  let code = dict["code"] as? Int,
-                  code == 0,
-                  let dataArray = dict["data"] as? [[String: Any]] else {
-                self.currentConfigs = []
-                self.hasLoadedConfig = true
+            if let dict = responseObject as? [String: Any] {
+                let code = (dict["code"] as? Int) ?? -1
                 
-                // 执行所有等待的成功回调
-                let successBlocks = self.pendingConfigSuccessBlocks
+                if code == 0 {
+                    if let dataArray = dict["data"] as? [[String: Any]] {
+                        var configs: [AdMobConfigModel] = []
+                        for dictItem in dataArray {
+                            if let config = AdMobConfigModel(dict: dictItem), config.isValid() {
+                                configs.append(config)
+                            }
+                        }
+                        self.currentConfigs = configs
+                        self.hasLoadedConfig = true
+                        KittenXLog("AdMob配置加载成功，共\(configs.count)个配置")
+                        
+                        // 配置加载成功后，预加载开屏广告和激励广告
+                        self.preloadAppOpenAdIfNeeded()
+                        self.preloadRewardedAdsIfNeeded()
+                        
+                        // 执行所有等待的成功回调
+                        let successBlocks = self.pendingConfigSuccessBlocks
+                        self.pendingConfigSuccessBlocks.removeAll()
+                        self.pendingConfigFailureBlocks.removeAll()
+                        
+                        for successBlock in successBlocks {
+                            successBlock(self.currentConfigs)
+                        }
+                    } else {
+                        self.currentConfigs = []
+                        self.hasLoadedConfig = true
+                        KittenXLog("AdMob配置数据格式错误，返回空配置")
+                        
+                        // 执行所有等待的成功回调（即使数据格式错误，也返回空配置）
+                        let successBlocks = self.pendingConfigSuccessBlocks
+                        self.pendingConfigSuccessBlocks.removeAll()
+                        self.pendingConfigFailureBlocks.removeAll()
+                        
+                        for successBlock in successBlocks {
+                            successBlock([])
+                        }
+                    }
+                } else {
+                    let message = (dict["message"] as? String) ?? "获取广告配置失败"
+                    let error = NSError(domain: "AdMobError", code: code, userInfo: [NSLocalizedDescriptionKey: message])
+                    KittenXError("获取AdMob配置失败: \(message)")
+                    
+                    // 执行所有等待的失败回调
+                    let failureBlocks = self.pendingConfigFailureBlocks
+                    self.pendingConfigSuccessBlocks.removeAll()
+                    self.pendingConfigFailureBlocks.removeAll()
+                    
+                    for failureBlock in failureBlocks {
+                        failureBlock(error)
+                    }
+                }
+            } else {
+                let error = NSError(domain: "AdMobError", code: -1, userInfo: [NSLocalizedDescriptionKey: "响应格式错误"])
+                KittenXError("AdMob配置响应格式错误")
+                
+                // 执行所有等待的失败回调
+                let failureBlocks = self.pendingConfigFailureBlocks
                 self.pendingConfigSuccessBlocks.removeAll()
                 self.pendingConfigFailureBlocks.removeAll()
                 
-                for successBlock in successBlocks {
-                    successBlock([])
+                for failureBlock in failureBlocks {
+                    failureBlock(error)
                 }
-                return
-            }
-            
-            var configs: [AdMobConfigModel] = []
-            for dict in dataArray {
-                if let config = AdMobConfigModel(dict: dict), config.isValid() {
-                    configs.append(config)
-                }
-            }
-            
-            self.currentConfigs = configs
-            self.hasLoadedConfig = true
-            KittenXLog("AdMob配置加载成功，共\(configs.count)个配置")
-            
-            // 配置加载成功后，预加载广告
-            self.preloadAppOpenAdIfNeeded()
-            self.preloadRewardedAdsIfNeeded()
-            
-            // 执行所有等待的成功回调
-            let successBlocks = self.pendingConfigSuccessBlocks
-            self.pendingConfigSuccessBlocks.removeAll()
-            self.pendingConfigFailureBlocks.removeAll()
-            
-            for successBlock in successBlocks {
-                successBlock(self.currentConfigs)
             }
         }, failure: { [weak self] error in
             guard let self = self else { return }
@@ -215,6 +252,23 @@ class AdMobManager: NSObject {
                 failureBlock(error)
             }
         })
+    }
+    
+    /// 强制重新加载广告配置（忽略缓存）
+    /// 用于网络恢复后重新获取配置
+    func reloadAdConfig(success: @escaping ([AdMobConfigModel]) -> Void, failure: @escaping (Error) -> Void) {
+        KittenXLog("强制重新加载广告配置（忽略缓存）")
+        
+        // 清除所有状态，确保强制重新加载
+        hasLoadedConfig = false
+        isLoadingAdConfig = false
+        
+        // 清空等待队列（避免旧的回调干扰）
+        pendingConfigSuccessBlocks.removeAll()
+        pendingConfigFailureBlocks.removeAll()
+        
+        // 调用正常的加载方法（因为hasLoadedConfig和isLoadingAdConfig已清除，会立即重新请求）
+        loadAdConfig(success: success, failure: failure)
     }
     
     /// 获取指定广告位的配置
@@ -267,13 +321,15 @@ class AdMobManager: NSObject {
     
     /// 加载开屏广告
     private func loadAppOpenAd(adUnitId: String) {
+        // 如果正在加载，不重复加载
         if isLoadingAppOpenAd {
+            KittenXLog("开屏广告正在加载中，跳过重复加载")
             return
         }
         
         isLoadingAppOpenAd = true
-        
-        GADAppOpenAd.load(withAdUnitID: adUnitId, request: GADRequest()) { [weak self] ad, error in
+        let request = Request()
+        AppOpenAd.load(with: adUnitId, request: request) { [weak self] ad, error in
             guard let self = self else { return }
             
             self.isLoadingAppOpenAd = false
@@ -294,7 +350,7 @@ class AdMobManager: NSObject {
             
             KittenXLog("开屏广告加载成功")
             
-            // 如果有等待展示的回调，立即展示
+            // 如果有等待展示的回调，立即展示；否则只是预加载
             if self.splashSuccessBlock != nil || self.splashFailureBlock != nil {
                 self.presentAppOpenAd()
             }
@@ -356,8 +412,11 @@ class AdMobManager: NSObject {
             return
         }
         
+        // 在显示开屏广告前，先隐藏所有签到成功弹窗（但不销毁），确保开屏广告显示在最上层
+        SignSuccessDialog.hideAll()
+        
         isShowingAppOpenAd = true
-        ad.present(fromRootViewController: rootViewController)
+        ad.present(from: rootViewController)
     }
     
     // MARK: - 激励广告
@@ -382,16 +441,31 @@ class AdMobManager: NSObject {
             return
         }
         
-        // 预加载激励广告
+        // 如果正在加载，不需要重复加载
+        if isLoadingRewardedAd {
+            return
+        }
+        
+        // 预加载激励广告（不设置回调，只是预加载）
         loadRewardedAd(adUnitId: config.adUnitId, placement: placement)
     }
     
     /// 加载激励广告
     private func loadRewardedAd(adUnitId: String, placement: AdMobPlacement) {
+        // 如果正在加载，不重复加载
+        if isLoadingRewardedAd {
+            KittenXLog("激励广告正在加载中，跳过重复加载")
+            return
+        }
+        
+        isLoadingRewardedAd = true
         currentRewardedPlacement = placement
         
-        GADRewardedAd.load(withAdUnitID: adUnitId, request: GADRequest()) { [weak self] ad, error in
+        let request = Request()
+        RewardedAd.load(with: adUnitId, request: request) { [weak self] ad, error in
             guard let self = self else { return }
+            
+            self.isLoadingRewardedAd = false
             
             if let error = error {
                 KittenXError("加载激励广告失败: \(error.localizedDescription)")
@@ -408,7 +482,7 @@ class AdMobManager: NSObject {
             
             KittenXLog("激励广告加载成功，广告位: \(placement.rawValue)")
             
-            // 如果有等待展示的回调，立即展示
+            // 如果有等待展示的回调，立即展示；否则只是预加载
             if self.rewardSuccessBlock != nil || self.rewardFailureBlock != nil {
                 self.presentRewardedAd()
             }
@@ -471,10 +545,10 @@ class AdMobManager: NSObject {
             return
         }
         
-        ad.present(fromRootViewController: rootViewController) { [weak self] in
+        ad.present(from: rootViewController, userDidEarnRewardHandler: { [weak self] in
             // 用户看完广告，发放奖励
             self?.handleRewardEarned()
-        }
+        })
     }
     
     /// 处理奖励发放
@@ -496,25 +570,42 @@ class AdMobManager: NSObject {
         NetworkManager.shared.POST(url, parameters: params, success: { [weak self] responseObject in
             guard let self = self else { return }
             
-            guard let dict = responseObject as? [String: Any],
-                  let code = dict["code"] as? Int,
-                  code == 0,
-                  let actualReward = dict["data"] as? Int else {
-                // 即使服务器失败，也返回配置的奖励数量
-                self.rewardSuccessBlock?(rewardCoins)
-                self.rewardSuccessBlock = nil
-                self.rewardFailureBlock = nil
-                return
+            if let dict = responseObject as? [String: Any] {
+                let code = (dict["code"] as? Int) ?? -1
+                
+                if code == 0 {
+                    if let actualReward = dict["data"] as? Int {
+                        KittenXLog("奖励发放成功，奖励金币: \(actualReward)")
+                        
+                        // 更新剩余次数缓存（如果是充值广告位）
+                        if self.currentRewardedPlacement == .recharge {
+                            self.refreshLeftRewardCountForPlacement(self.currentRewardedPlacement)
+                        }
+                        
+                        if let successBlock = self.rewardSuccessBlock {
+                            successBlock(actualReward)
+                        }
+                    } else {
+                        KittenXError("奖励响应格式错误")
+                        if let successBlock = self.rewardSuccessBlock {
+                            successBlock(rewardCoins)
+                        }
+                    }
+                } else {
+                    let message = (dict["message"] as? String) ?? "发放奖励失败"
+                    KittenXError("发放奖励失败: \(message)")
+                    if let successBlock = self.rewardSuccessBlock {
+                        // 即使服务器失败，也返回配置的奖励数量
+                        successBlock(rewardCoins)
+                    }
+                }
+            } else {
+                KittenXError("奖励响应格式错误")
+                if let successBlock = self.rewardSuccessBlock {
+                    successBlock(rewardCoins)
+                }
             }
             
-            KittenXLog("奖励发放成功，奖励金币: \(actualReward)")
-            
-            // 更新剩余次数缓存（如果是充值广告位）
-            if self.currentRewardedPlacement == .recharge {
-                // TODO: 刷新剩余次数
-            }
-            
-            self.rewardSuccessBlock?(actualReward)
             self.rewardSuccessBlock = nil
             self.rewardFailureBlock = nil
         }, failure: { [weak self] error in
@@ -522,7 +613,9 @@ class AdMobManager: NSObject {
             
             KittenXError("发放奖励失败: \(error.localizedDescription)")
             // 即使网络失败，也返回配置的奖励数量
-            self.rewardSuccessBlock?(rewardCoins)
+            if let successBlock = self.rewardSuccessBlock {
+                successBlock(rewardCoins)
+            }
             self.rewardSuccessBlock = nil
             self.rewardFailureBlock = nil
         })
@@ -552,28 +645,53 @@ class AdMobManager: NSObject {
     ///   - success: 成功回调，返回剩余次数
     ///   - failure: 失败回调
     func getLeftRewardCount(placement: AdMobPlacement, success: @escaping (Int) -> Void, failure: @escaping (Error) -> Void) {
-        guard let config = getConfig(placement: placement, adType: .rewarded) else {
-            let error = NSError(domain: "AdMobError", code: -1, userInfo: [NSLocalizedDescriptionKey: "没有激励广告配置"])
+        let url = "\(APIBaseURL.baseURL())/user/admob/getLeftRewardCount"
+        let params = [
+            "adPlacement": placement.rawValue,
+            "adType": AdMobType.rewarded.rawValue
+        ] as [String: Any]
+        
+        NetworkManager.shared.GET(url, parameters: params, success: { [weak self] responseObject in
+            guard let self = self else { return }
+            
+            if let dict = responseObject as? [String: Any] {
+                let code = (dict["code"] as? Int) ?? -1
+                
+                if code == 0 {
+                    if let leftCount = dict["data"] as? Int {
+                        // 更新缓存
+                        self.leftRewardCountCache[placement.rawValue] = leftCount
+                        KittenXLog("获取剩余次数成功，广告位: \(placement.rawValue), 剩余次数: \(leftCount)")
+                        success(leftCount)
+                    } else {
+                        let error = NSError(domain: "AdMobError", code: -1, userInfo: [NSLocalizedDescriptionKey: "响应格式错误"])
+                        KittenXError("剩余次数响应格式错误")
+                        failure(error)
+                    }
+                } else {
+                    let message = (dict["message"] as? String) ?? "获取剩余次数失败"
+                    let error = NSError(domain: "AdMobError", code: code, userInfo: [NSLocalizedDescriptionKey: message])
+                    KittenXError("获取剩余次数失败: \(message)")
+                    failure(error)
+                }
+            } else {
+                let error = NSError(domain: "AdMobError", code: -1, userInfo: [NSLocalizedDescriptionKey: "响应格式错误"])
+                KittenXError("剩余次数响应格式错误")
+                failure(error)
+            }
+        }, failure: { error in
+            KittenXError("获取剩余次数失败: \(error.localizedDescription)")
             failure(error)
-            return
-        }
-        
-        // 如果配置中没有最大次数限制，返回一个默认值
-        if config.rewardMaxCount <= 0 {
-            success(999) // 返回一个很大的数字，表示无限制
-            return
-        }
-        
-        // 检查缓存
-        if let cachedCount = leftRewardCountCache[placement.rawValue] {
-            success(cachedCount)
-            return
-        }
-        
-        // 如果没有缓存，需要从服务器获取
-        // TODO: 实现从服务器获取剩余次数的逻辑
-        // 暂时返回配置的最大次数
-        success(config.rewardMaxCount)
+        })
+    }
+    
+    /// 刷新指定广告位的剩余奖励次数
+    private func refreshLeftRewardCountForPlacement(_ placement: AdMobPlacement) {
+        getLeftRewardCount(placement: placement, success: { leftCount in
+            KittenXLog("刷新剩余次数成功，广告位: \(placement.rawValue), 剩余次数: \(leftCount)")
+        }, failure: { error in
+            KittenXError("刷新剩余次数失败: \(error.localizedDescription)")
+        })
     }
     
     // MARK: - 工具方法
@@ -595,7 +713,7 @@ class AdMobManager: NSObject {
         }
         
         if window == nil {
-            window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            window = UIApplication.shared.keyWindow
         }
         
         var rootViewController = window?.rootViewController
@@ -607,13 +725,13 @@ class AdMobManager: NSObject {
     }
 }
 
-// MARK: - GADFullScreenContentDelegate
+// MARK: - FullScreenContentDelegate
 
-extension AdMobManager: GADFullScreenContentDelegate {
-    func ad(_ ad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+extension AdMobManager: FullScreenContentDelegate {
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         KittenXError("广告展示失败: \(error.localizedDescription)")
         
-        if ad as? GADAppOpenAd != nil {
+        if ad as? AppOpenAd != nil {
             isShowingAppOpenAd = false
             if let failureBlock = splashFailureBlock {
                 failureBlock(error)
@@ -622,8 +740,11 @@ extension AdMobManager: GADFullScreenContentDelegate {
             splashFailureBlock = nil
             appOpenAd = nil
             appOpenAdLoadTime = nil
+            // 展示失败后，重新显示之前隐藏的签到弹窗
+            SignSuccessDialog.showAllHidden()
+            // 展示失败后，重新预加载下一个广告
             preloadAppOpenAdIfNeeded()
-        } else if ad as? GADRewardedAd != nil {
+        } else if ad as? RewardedAd != nil {
             let failedPlacement = currentRewardedPlacement
             if let failureBlock = rewardFailureBlock {
                 failureBlock(error)
@@ -631,18 +752,19 @@ extension AdMobManager: GADFullScreenContentDelegate {
             rewardSuccessBlock = nil
             rewardFailureBlock = nil
             rewardedAd = nil
+            // 展示失败后，重新预加载
             preloadRewardedAd(placement: failedPlacement)
         }
     }
     
-    func adWillPresentFullScreenContent(_ ad: GADFullScreenPresentingAd) {
+    func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
         KittenXLog("广告即将展示")
     }
     
-    func adDidDismissFullScreenContent(_ ad: GADFullScreenPresentingAd) {
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         KittenXLog("广告已关闭")
         
-        if ad as? GADAppOpenAd != nil {
+        if ad as? AppOpenAd != nil {
             isShowingAppOpenAd = false
             if let successBlock = splashSuccessBlock {
                 successBlock()
@@ -651,11 +773,15 @@ extension AdMobManager: GADFullScreenContentDelegate {
             splashFailureBlock = nil
             appOpenAd = nil
             appOpenAdLoadTime = nil
+            // 广告关闭后，重新显示之前隐藏的签到弹窗
+            SignSuccessDialog.showAllHidden()
+            // 广告关闭后，预加载下一个广告
             preloadAppOpenAdIfNeeded()
-        } else if ad as? GADRewardedAd != nil {
+        } else if ad as? RewardedAd != nil {
             // 激励广告关闭时不调用success，奖励在handleRewardEarned中处理
             let closedPlacement = currentRewardedPlacement
             rewardedAd = nil
+            // 广告关闭后，预加载下一个广告
             preloadRewardedAd(placement: closedPlacement)
         }
     }

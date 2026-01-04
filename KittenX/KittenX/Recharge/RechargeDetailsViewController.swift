@@ -34,7 +34,7 @@ class RechargeDetailsViewController: BaseViewController {
         tableView.emptyDataSetDelegate = self
         tableView.backgroundColor = .clear
         tableView.estimatedRowHeight = 90
-        tableView.rowHeight = UITableViewAutomaticDimension
+        tableView.rowHeight = UITableView.automaticDimension
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "RechargeRecordCell")
         return tableView
     }()
@@ -75,6 +75,7 @@ class RechargeDetailsViewController: BaseViewController {
         loadRechargeHistory(isRefresh: true)
     }
     
+    @MainActor
     deinit {
         removeObservers()
     }
@@ -348,7 +349,7 @@ extension RechargeDetailsViewController: UITableViewDataSource {
 extension RechargeDetailsViewController: UITableViewDelegate {
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return UITableViewAutomaticDimension
+        return UITableView.automaticDimension
     }
     
     func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {

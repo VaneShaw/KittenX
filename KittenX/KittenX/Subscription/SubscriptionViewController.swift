@@ -97,8 +97,7 @@ class SubscriptionViewController: BaseViewController {
         collectionView.backgroundColor = .clear
         collectionView.dataSource = self
         collectionView.delegate = self
-        // TODO: 注册SubscribeVipCell
-        // collectionView.register(SubscribeVipCell.self, forCellWithReuseIdentifier: "SubscribeVipCell")
+        collectionView.register(SubscribeVipCell.self, forCellWithReuseIdentifier: "SubscribeVipCell")
         return collectionView
     }()
     
@@ -424,14 +423,14 @@ class SubscriptionViewController: BaseViewController {
     private func loadSubscribeTips() {
         // 先尝试从缓存获取
         if let config = AppConfigManager.shared.getCachedConfig(),
-           let tips = config["subscribe_vip_tips"] as? String, !tips.isEmpty {
+           let tips = config.subscribeVipTips, !tips.isEmpty {
             tipsLabel.text = tips
             return
         }
         
         // 如果缓存没有，请求配置
         AppConfigManager.shared.getAppConfig(success: { [weak self] config in
-            if let tips = config["subscribe_vip_tips"] as? String, !tips.isEmpty {
+            if let tips = config.subscribeVipTips, !tips.isEmpty {
                 self?.tipsLabel.text = tips
             } else {
                 self?.setDefaultSubscribeTips()
@@ -609,11 +608,11 @@ class SubscriptionViewController: BaseViewController {
         
         // 根据configKey获取对应的URL
         if configKey == "privacy_policy_url" {
-            url = config["privacy_policy_url"] as? String
+            url = config.privacyPolicyUrl
         } else if configKey == "user_agreement_url" {
-            url = config["user_agreement_url"] as? String
+            url = config.userAgreementUrl
         } else if configKey == "purchase_agreement_url" {
-            url = config["purchase_agreement_url"] as? String
+            url = config.purchaseAgreementUrl
         }
         
         if let urlString = url, !urlString.isEmpty {
@@ -636,6 +635,10 @@ extension SubscriptionViewController: UICollectionViewDataSource {
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "SubscribeVipCell", for: indexPath) as! SubscribeVipCell
+        guard indexPath.item < vipItems.count else {
+            KittenXError("SubscriptionViewController: indexPath.item(\(indexPath.item))超出数组范围(\(vipItems.count))")
+            return cell
+        }
         let item = vipItems[indexPath.item]
         cell.configure(vipItem: item, selected: indexPath.item == selectedIndex)
         cell.delegate = self
@@ -684,7 +687,7 @@ extension SubscriptionViewController: ApplePayManagerDelegate {
         // 刷新用户信息
         UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
             // 刷新完成
-        }, failure: nil)
+        }, failure: { _ in })
         
         // 清除缓存的订单信息（如果存在）
         if let transactionId = transaction.transactionIdentifier {

@@ -79,10 +79,6 @@ class PaymentExceptionHandler: NSObject {
     /// 处理未完成的交易
     /// - Parameter transaction: 交易对象
     private func handleUnfinishedTransaction(_ transaction: SKPaymentTransaction) {
-        guard let transaction = transaction as SKPaymentTransaction? else {
-            return
-        }
-        
         let transactionId = transaction.transactionIdentifier ?? ""
         
         // 获取收据

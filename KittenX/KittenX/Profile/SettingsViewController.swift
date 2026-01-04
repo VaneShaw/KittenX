@@ -100,7 +100,7 @@ class SettingsViewController: BaseViewController {
     /// 打开用户协议
     private func openUserAgreement() {
         guard let config = AppConfigManager.shared.getCachedConfig(),
-              let userAgreementUrl = config["user_agreement_url"] as? String,
+              let userAgreementUrl = config.userAgreementUrl,
               !userAgreementUrl.isEmpty else {
             SVProgressHUD.showError(withStatus: LocalString("用户协议链接暂不可用"))
             return
@@ -115,7 +115,7 @@ class SettingsViewController: BaseViewController {
     /// 打开隐私政策
     private func openPrivacyPolicy() {
         guard let config = AppConfigManager.shared.getCachedConfig(),
-              let privacyPolicyUrl = config["privacy_policy_url"] as? String,
+              let privacyPolicyUrl = config.privacyPolicyUrl,
               !privacyPolicyUrl.isEmpty else {
             SVProgressHUD.showError(withStatus: LocalString("隐私政策链接暂不可用"))
             return

@@ -16,7 +16,9 @@ class ImageCompressor {
     ///   - maxBytes: 最大字节数（例如：1024 * 1024 = 1MB）
     /// - Returns: 压缩后的图片数据，如果失败返回nil
     static func compressImage(_ image: UIImage, toMaxBytes maxBytes: Int) -> Data? {
-        guard image != nil else {
+        // 检查image是否有效（与OC版本一致）
+        // 注意：Swift中UIImage不能为nil，但可以检查size是否有效
+        guard image.size.width > 0 && image.size.height > 0 else {
             return nil
         }
         

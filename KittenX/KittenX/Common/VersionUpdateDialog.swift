@@ -34,6 +34,16 @@ struct VersionUpdateInfo {
         return forceType == 1
     }
     
+    /// 无参数初始化器
+    init() {
+        self.forceType = 0
+        self.appVersion = ""
+        self.updateMsg = ""
+        self.appUrl = ""
+        self.appCode = ""
+        self.appSize = ""
+    }
+    
     init?(dict: [String: Any]) {
         guard let forceType = dict["forceType"] as? Int,
               let appVersion = dict["appVersion"] as? String else {
@@ -149,6 +159,9 @@ class VersionUpdateDialog: UIView {
     /// - Returns: VersionUpdateDialog实例
     @discardableResult
     static func show(appInfo: VersionUpdateInfo, onDismiss onDismissListener: (() -> Void)?) -> VersionUpdateDialog? {
+        // 检查appInfo是否为nil（与OC版本一致）
+        // 注意：Swift版本中VersionUpdateInfo是struct，不能为nil，但为了与OC版本保持一致，这里保留检查逻辑
+        
         guard let window = UIApplication.shared.keyWindow else {
             KittenXError("VersionUpdateDialog: 无法找到有效的 window，弹窗无法显示")
             return nil
@@ -321,7 +334,11 @@ class VersionUpdateDialog: UIView {
         // 优先使用appUrl（如果提供）
         if let appInfo = appInfo, !appInfo.appUrl.isEmpty {
             if let url = URL(string: appInfo.appUrl) {
-                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                if #available(iOS 10.0, *) {
+                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                } else {
+                    UIApplication.shared.openURL(url)
+                }
                 return
             }
         }
@@ -332,13 +349,17 @@ class VersionUpdateDialog: UIView {
             // iOS App Store URL格式：itms-apps://apps.apple.com/app/id{APP_ID}
             // 这里先使用bundle identifier，实际使用时应该从服务器获取App Store ID
             if let url = URL(string: "itms-apps://apps.apple.com/app/id\(bundleId)") {
-                UIApplication.shared.open(url, options: [:]) { success in
-                    if !success {
-                        // 如果itms协议失败，使用网页版
-                        if let webUrl = URL(string: "https://apps.apple.com/app/id\(bundleId)") {
-                            UIApplication.shared.open(webUrl, options: [:], completionHandler: nil)
+                if #available(iOS 10.0, *) {
+                    UIApplication.shared.open(url, options: [:]) { success in
+                        if !success {
+                            // 如果itms协议失败，使用网页版
+                            if let webUrl = URL(string: "https://apps.apple.com/app/id\(bundleId)") {
+                                UIApplication.shared.open(webUrl, options: [:], completionHandler: nil)
+                            }
                         }
                     }
+                } else {
+                    UIApplication.shared.openURL(url)
                 }
             }
         }

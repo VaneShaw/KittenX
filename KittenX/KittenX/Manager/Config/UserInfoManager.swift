@@ -56,20 +56,17 @@ class UserInfoManager {
             
             KittenXLog("[UserInfoManager] 获取用户信息成功: \(responseObject)")
             
-            // 解析用户信息
+            // 解析用户信息（与OC版本保持一致，直接使用responseObject[@"data"]）
             guard let dict = responseObject as? [String: Any],
-                  let code = dict["code"] as? Int,
-                  code == 0,
                   let data = dict["data"] as? [String: Any] else {
                 let error = NSError(domain: "UserInfoError", code: -1001, userInfo: [NSLocalizedDescriptionKey: "用户信息解析失败"])
                 failure(error)
                 return
             }
             
-            // 将字典转换为UserInfoModel
-            guard let jsonData = try? JSONSerialization.data(withJSONObject: data, options: []),
-                  let userInfo = try? JSONDecoder().decode(UserInfoModel.self, from: jsonData) else {
-                let error = NSError(domain: "UserInfoError", code: -1002, userInfo: [NSLocalizedDescriptionKey: "用户信息解析失败"])
+            // 将字典转换为UserInfoModel（使用ModelHelper，与OC版本的yy_modelWithJSON对应）
+            guard let userInfo = ModelHelper.model(UserInfoModel.self, from: data) else {
+                let error = NSError(domain: "UserInfoError", code: -1001, userInfo: [NSLocalizedDescriptionKey: "用户信息解析失败"])
                 failure(error)
                 return
             }
@@ -113,9 +110,8 @@ class UserInfoManager {
         
         // 使用NSKeyedUnarchiver解码（兼容OC版本的存储格式）
         if let userInfoDict = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(userInfoData) as? [String: Any] {
-            // 将字典转换为UserInfoModel
-            if let jsonData = try? JSONSerialization.data(withJSONObject: userInfoDict, options: []),
-               let userInfo = try? JSONDecoder().decode(UserInfoModel.self, from: jsonData) {
+            // 将字典转换为UserInfoModel（与OC版本的yy_modelWithJSON对应）
+            if let userInfo = ModelHelper.model(UserInfoModel.self, from: userInfoDict) {
                 self.currentUserInfo = userInfo
                 KittenXLog("[UserInfoManager] 从本地加载用户信息成功")
             }
@@ -125,12 +121,8 @@ class UserInfoManager {
     /// 保存用户信息到本地
     /// - Parameter userInfo: 用户信息模型
     private func saveUserInfoToLocal(_ userInfo: UserInfoModel) {
-        // 将UserInfoModel转换为字典
-        guard let jsonData = try? JSONEncoder().encode(userInfo),
-              let userInfoDict = try? JSONSerialization.jsonObject(with: jsonData, options: []) as? [String: Any] else {
-            KittenXError("[UserInfoManager] 用户信息序列化失败")
-            return
-        }
+        // 将UserInfoModel转换为字典（与OC版本的yy_modelToJSONObject对应）
+        let userInfoDict = ModelHelper.toDictionary(userInfo)
         
         // 使用NSKeyedArchiver编码（兼容OC版本的存储格式）
         let userInfoData = try? NSKeyedArchiver.archivedData(withRootObject: userInfoDict, requiringSecureCoding: false)

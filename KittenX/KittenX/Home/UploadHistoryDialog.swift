@@ -253,10 +253,52 @@ class UploadHistoryDialog: UIView {
         dialog.show()
     }
     
+    // MARK: - Helper Methods
+    
+    /// 安全地获取当前 key window
+    private func getKeyWindow() -> UIWindow? {
+        var window: UIWindow?
+        
+        if #available(iOS 13.0, *) {
+            // iOS 13+ 从所有connectedScenes中查找window
+            for scene in UIApplication.shared.connectedScenes {
+                if let windowScene = scene as? UIWindowScene {
+                    // 优先查找激活的scene
+                    if windowScene.activationState == .foregroundActive {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
+                }
+            }
+            
+            // 如果还没找到，尝试从所有scene中查找
+            if window == nil {
+                for scene in UIApplication.shared.connectedScenes {
+                    if let windowScene = scene as? UIWindowScene {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
+                }
+            }
+        } else {
+            // iOS 12及以下版本
+            window = UIApplication.shared.delegate?.window ?? nil
+            if window == nil {
+                window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            }
+        }
+        
+        return window
+    }
+    
     // MARK: - Setup
     
     private func setupUI() {
-        guard let window = UIApplication.shared.windows.first(where: { $0.isKeyWindow }) else {
+        guard let window = getKeyWindow() else {
             return
         }
         

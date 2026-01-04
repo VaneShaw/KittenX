@@ -83,7 +83,7 @@ class LoginViewController: UIViewController {
     /// 协议文字标签
     private lazy var agreementLabel: UILabel = {
         let label = UILabel()
-        label.textColor = UIColor.hex(0x999999)
+        label.textColor = UIColor.hex(0x99FFFFFF) // #99FFFFFF
         label.font = UIFont.regular(12)
         label.numberOfLines = 0
         label.textAlignment = .left
@@ -106,6 +106,7 @@ class LoginViewController: UIViewController {
         addObservers()
     }
     
+    @MainActor
     deinit {
         removeObservers()
     }
@@ -208,8 +209,8 @@ class LoginViewController: UIViewController {
         
         let attributedString = NSMutableAttributedString(string: fullText)
         
-        // 设置整体样式
-        let tipsColor = UIColor.hex(0x999999)
+        // 设置整体样式（#99FFFFFF）
+        let tipsColor = UIColor.hex(0x99FFFFFF)
         attributedString.addAttribute(.foregroundColor, value: tipsColor, range: NSRange(location: 0, length: fullText.count))
         attributedString.addAttribute(.font, value: UIFont.regular(12), range: NSRange(location: 0, length: fullText.count))
         
@@ -454,7 +455,7 @@ class LoginViewController: UIViewController {
     
     private func showUserAgreement() {
         guard let config = AppConfigManager.shared.getCachedConfig(),
-              let userAgreementUrl = config["user_agreement_url"] as? String,
+              let userAgreementUrl = config.userAgreementUrl,
               !userAgreementUrl.isEmpty else {
             KittenXError("用户协议链接暂不可用")
             SVProgressHUD.showError(withStatus: LocalString("用户协议链接暂不可用"))
@@ -470,7 +471,7 @@ class LoginViewController: UIViewController {
     
     private func showPrivacyPolicy() {
         guard let config = AppConfigManager.shared.getCachedConfig(),
-              let privacyPolicyUrl = config["privacy_policy_url"] as? String,
+              let privacyPolicyUrl = config.privacyPolicyUrl,
               !privacyPolicyUrl.isEmpty else {
             KittenXError("隐私政策链接暂不可用")
             SVProgressHUD.showError(withStatus: LocalString("隐私政策链接暂不可用"))
@@ -509,20 +510,33 @@ class LoginViewController: UIViewController {
             self?.continueQuickLoginWithConfig(config, imei: imei)
         }, failure: { error in
             KittenXError("获取配置失败: \(error.localizedDescription)")
+            SVProgressHUD.dismiss()
         })
     }
     
-    private func continueQuickLoginWithConfig(_ config: [String: Any], imei: String) {
-        guard let loginImeiSalt = config["login_imei_salt"] as? String, !loginImeiSalt.isEmpty else {
+    private func continueQuickLoginWithConfig(_ config: AppConfigModel, imei: String) {
+        // 获取 login_imei_salt
+        var loginImeiSalt = config.loginImeiSalt
+        
+        // 如果没有 login_imei_salt，尝试从缓存中的配置获取
+        if loginImeiSalt == nil || loginImeiSalt?.isEmpty == true {
+            if let cachedConfig = AppConfigManager.shared.getCachedConfig() {
+                loginImeiSalt = cachedConfig.loginImeiSalt
+            }
+        }
+        
+        guard let salt = loginImeiSalt, !salt.isEmpty else {
             SVProgressHUD.dismiss()
             SVProgressHUD.showError(withStatus: "获取登录配置失败，请稍后重试")
             return
         }
         
-        KittenXLog("login_imei_salt: \(loginImeiSalt)")
+        let finalLoginImeiSalt = salt
+        
+        KittenXLog("login_imei_salt: \(finalLoginImeiSalt)")
         
         // 生成签名：IMEI + login_imei_salt，然后进行 Base64 编码
-        let signatureString = "\(imei)\(loginImeiSalt)"
+        let signatureString = "\(imei)\(finalLoginImeiSalt)"
         guard let signatureData = signatureString.data(using: .utf8) else {
             SVProgressHUD.dismiss()
             SVProgressHUD.showError(withStatus: "签名生成失败")
@@ -569,9 +583,26 @@ class LoginViewController: UIViewController {
     }
     
     private func fetchUserInfoAfterQuickLogin() {
-        // TODO: 实现获取用户信息逻辑
-        // 暂时直接跳转
-        transitionToMainInterface()
+        // 请求用户信息
+        requestUserInfo()
+    }
+    
+    /// 请求用户信息
+    private func requestUserInfo() {
+        UserInfoManager.shared.refreshCurrentUserInfo(success: { [weak self] userInfo in
+            KittenXLog("获取用户详细信息成功: \(userInfo.nickname ?? "")")
+            
+            // 隐藏加载状态
+            SVProgressHUD.dismiss()
+            
+            // 跳转到首页并关闭所有登录相关页面
+            self?.transitionToMainInterface()
+        }, failure: { [weak self] error in
+            KittenXError("获取用户详细信息失败: \(error.localizedDescription)")
+            
+            // 即使获取用户信息失败，也跳转到首页
+            self?.transitionToMainInterface()
+        })
     }
     
     private func transitionToMainInterface() {
@@ -581,19 +612,36 @@ class LoginViewController: UIViewController {
         var window: UIWindow?
         
         if #available(iOS 13.0, *) {
+            // iOS 13+ 从所有connectedScenes中查找window
             for scene in UIApplication.shared.connectedScenes {
-                if let windowScene = scene as? UIWindowScene,
-                   windowScene.activationState == .foregroundActive {
-                    window = windowScene.windows.first
-                    break
+                if let windowScene = scene as? UIWindowScene {
+                    // 优先查找激活的scene
+                    if windowScene.activationState == .foregroundActive {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
+                }
+            }
+            
+            // 如果还没找到，尝试从所有scene中查找
+            if window == nil {
+                for scene in UIApplication.shared.connectedScenes {
+                    if let windowScene = scene as? UIWindowScene {
+                        window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first
+                        if window != nil {
+                            break
+                        }
+                    }
                 }
             }
         } else {
+            // iOS 12及以下版本
             window = UIApplication.shared.delegate?.window ?? nil
-        }
-        
-        if window == nil {
-            window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            if window == nil {
+                window = UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+            }
         }
         
         if let window = window {
@@ -601,7 +649,12 @@ class LoginViewController: UIViewController {
                 window.rootViewController = mainTabBarController
             }, completion: nil)
         } else {
-            UIApplication.shared.delegate?.window??.rootViewController = mainTabBarController
+            // 如果还是找不到window，尝试从AppDelegate获取
+            if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+                appDelegate.window?.rootViewController = mainTabBarController
+            } else {
+                KittenXError("LoginViewController: 无法找到window，无法跳转到主界面")
+            }
         }
         
         // 登录成功后，刷新广告配置
@@ -672,7 +725,7 @@ class LoginViewController: UIViewController {
             }
             
             // 获取用户信息
-            self?.fetchUserInfoAfterQuickLogin()
+            self?.requestUserInfo()
         }, failure: { error in
             KittenXError("Apple登录接口请求失败: \(error.localizedDescription)")
         })
@@ -750,7 +803,24 @@ extension LoginViewController: ASAuthorizationControllerDelegate {
 extension LoginViewController: ASAuthorizationControllerPresentationContextProviding {
     
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        return presentationAnchorForAuthorizationController(controller)
+        // 解包可选值，如果为nil则尝试其他方法获取window
+        if let window = presentationAnchorForAuthorizationController(controller) {
+            return window
+        }
+        
+        // 如果所有方法都失败，尝试从connectedScenes获取第一个window
+        if #available(iOS 13.0, *) {
+            for scene in UIApplication.shared.connectedScenes {
+                if let windowScene = scene as? UIWindowScene,
+                   let window = windowScene.windows.first {
+                    return window
+                }
+            }
+        }
+        
+        // 最后的后备方案：使用当前视图的window（如果存在）
+        // 如果仍然为nil，创建一个临时的window（这种情况应该很少发生）
+        return view.window ?? UIWindow(frame: UIScreen.main.bounds)
     }
     
     private func presentationAnchorForAuthorizationController(_ controller: ASAuthorizationController?) -> UIWindow? {
@@ -777,8 +847,13 @@ extension LoginViewController: ASAuthorizationControllerPresentationContextProvi
             return window
         }
         
-        // 如果都获取不到，返回应用的主窗口
-        return UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+        // iOS 12及以下版本，使用已废弃的API（作为最后手段）
+        if #available(iOS 13.0, *) {
+            // iOS 13+ 不应该使用此API
+            return nil
+        } else {
+            return UIApplication.shared.windows.first(where: { $0.isKeyWindow })
+        }
     }
 }
 

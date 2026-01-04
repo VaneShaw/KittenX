@@ -9,6 +9,7 @@ import UIKit
 import SnapKit
 import SDWebImage
 import SVProgressHUD
+import DKImagePickerController
 
 /// 素材详情视图控制器
 class MaterialDetailViewController: BaseViewController {
@@ -17,6 +18,12 @@ class MaterialDetailViewController: BaseViewController {
     
     /// 素材ID
     private let materialId: Int
+    
+    /// 页面类型（0:普通详情页, 1:生成详情页）
+    private let pageType: Int
+    
+    /// 生成任务模型（pageType=1时使用）
+    private let createTask: CreateTaskModel?
     
     /// 素材详情数据
     private var detailModel: MaterialDetailModel?
@@ -128,6 +135,20 @@ class MaterialDetailViewController: BaseViewController {
     /// - Parameter materialId: 素材ID
     init(materialId: Int) {
         self.materialId = materialId
+        self.pageType = 0
+        self.createTask = nil
+        super.init(nibName: nil, bundle: nil)
+    }
+    
+    /// 指定素材ID、页面类型和生成任务初始化
+    /// - Parameters:
+    ///   - materialId: 素材ID
+    ///   - pageType: 页面类型（0:普通详情页, 1:生成详情页）
+    ///   - createTask: 生成任务模型（pageType=1时使用）
+    init(materialId: Int, pageType: Int, createTask: CreateTaskModel?) {
+        self.materialId = materialId
+        self.pageType = pageType
+        self.createTask = createTask
         super.init(nibName: nil, bundle: nil)
     }
     
@@ -153,7 +174,7 @@ class MaterialDetailViewController: BaseViewController {
     }
     
     deinit {
-        // 移除通知监听
+        // 移除通知监听（deinit 中可以直接调用，不需要主线程）
         removeNotifications()
     }
     
@@ -525,15 +546,9 @@ class MaterialDetailViewController: BaseViewController {
         AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
             // 奖励发放成功，更新用户信息并显示获得奖励弹窗
             UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
-                // TODO: 显示获得奖励弹窗
-                // SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
-                SVProgressHUD.showSuccess(withStatus: String(format: LocalString("获得 %d 金币"), coins))
+                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
                 
-                // 重新检查余额
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    self?.checkBalanceAndProceed(materialId: materialId)
-                }
-            }, failure: nil)
+            }, failure: { _ in })
         }, failure: { error in
             KittenXLog("展示激励广告失败: \(error.localizedDescription)")
         })
@@ -549,11 +564,9 @@ class MaterialDetailViewController: BaseViewController {
         
         let cancelAction = UIAlertAction(title: LocalString("取消"), style: .cancel, handler: nil)
         let confirmAction = UIAlertAction(title: LocalString("前往订阅"), style: .default) { [weak self] _ in
-            // TODO: 跳转到订阅页面
-            // let vc = SubscriptionViewController()
-            // vc.hidesBottomBarWhenPushed = true
-            // self?.navigationController?.pushViewController(vc, animated: true)
-            SVProgressHUD.showInfo(withStatus: LocalString("订阅功能开发中"))
+            let vc = SubscriptionViewController()
+            vc.hidesBottomBarWhenPushed = true
+            self?.navigationController?.pushViewController(vc, animated: true)
         }
         
         alert.addAction(cancelAction)
@@ -572,8 +585,6 @@ class MaterialDetailViewController: BaseViewController {
     /// 显示图片选择器
     /// - Parameter materialId: 素材ID
     private func showImagePicker(materialId: Int) {
-        // TODO: 导入DKImagePickerController后取消注释
-        /*
         let pickerController = DKImagePickerController()
         pickerController.assetType = .allPhotos
         pickerController.maxSelectableCount = 1
@@ -594,14 +605,6 @@ class MaterialDetailViewController: BaseViewController {
         }
         
         present(pickerController, animated: true)
-        */
-        
-        // 临时实现：使用系统图片选择器
-        let imagePicker = UIImagePickerController()
-        imagePicker.sourceType = .photoLibrary
-        imagePicker.delegate = self
-        imagePicker.allowsEditing = false
-        present(imagePicker, animated: true)
     }
     
     /// 跳转到上传页面
@@ -609,16 +612,9 @@ class MaterialDetailViewController: BaseViewController {
     ///   - materialId: 素材ID
     ///   - image: 选中的图片
     private func navigateToUploadPage(materialId: Int, image: UIImage) {
-        // TODO: 创建UploadMaterialViewController后取消注释
-        /*
-        let uploadVC = UploadMaterialViewController(materialId: materialId, selectedImage: image)
+        let uploadVC = UploadMaterialViewController(materialId: materialId)
         uploadVC.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(uploadVC, animated: true)
-        */
-        
-        // 临时提示
-        SVProgressHUD.showInfo(withStatus: LocalString("上传功能开发中"))
-        KittenXLog("准备上传，素材ID: \(materialId), 图片大小: \(image.size)")
     }
     
     // MARK: - Image Preview

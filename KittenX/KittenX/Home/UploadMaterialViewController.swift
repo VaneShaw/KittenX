@@ -316,11 +316,11 @@ class UploadMaterialViewController: BaseViewController {
     }
     
     /// 获取免责声明提示文字（getDisclaimerTips方法）
-    /// - Parameter config: 配置字典
+    /// - Parameter config: 配置模型
     /// - Returns: 免责声明提示文字
-    private func getDisclaimerTips(from config: [String: Any]) -> String? {
-        // 直接返回disclaimer_tips字段
-        if let disclaimerTips = config["disclaimer_tips"] as? String, !disclaimerTips.isEmpty {
+    private func getDisclaimerTips(from config: AppConfigModel) -> String? {
+        // 直接返回disclaimerTips字段
+        if let disclaimerTips = config.disclaimerTips, !disclaimerTips.isEmpty {
             return disclaimerTips
         }
         return nil
@@ -434,7 +434,7 @@ class UploadMaterialViewController: BaseViewController {
             progress: { [weak self] progress, status in
                 // 更新进度（可选）
                 DispatchQueue.main.async {
-                    SVProgressHUD.showProgress(progress, status: status)
+                    SVProgressHUD.showProgress(Float(progress), status: status)
                 }
             },
             success: { [weak self] initImage, fullUrl in
@@ -492,8 +492,6 @@ class UploadMaterialViewController: BaseViewController {
                         
                         // 跳转到上传中页面，传递createIds、压缩图片路径、模板图片URL、materialId
                         // 注意：iOS中compressedImagePath用于显示，实际使用selectedImagePath
-                        // TODO: 创建UploadingViewController后取消注释
-                        /*
                         let uploadingVC = UploadingViewController(
                             materialId: self.materialId,
                             image: nil,
@@ -502,11 +500,7 @@ class UploadMaterialViewController: BaseViewController {
                             templateImageUrl: self.templateImageUrl
                         )
                         uploadingVC.hidesBottomBarWhenPushed = true
-                        navigationController?.pushViewController(uploadingVC, animated: true)
-                        */
-                        
-                        // 临时提示
-                        SVProgressHUD.showInfo(withStatus: LocalString("提交生成任务成功"))
+                        self.navigationController?.pushViewController(uploadingVC, animated: true)
                     } else {
                         SVProgressHUD.showError(withStatus: LocalString("提交生成任务失败"))
                     }
@@ -580,8 +574,6 @@ extension UploadMaterialViewController: UploadHistoryDialogDelegate {
                             imagePathForDisplay = historyItem.imageUri
                         }
                         
-                        // TODO: 创建UploadingViewController后取消注释
-                        /*
                         let uploadingVC = UploadingViewController(
                             materialId: self.materialId,
                             image: nil,
@@ -590,11 +582,7 @@ extension UploadMaterialViewController: UploadHistoryDialogDelegate {
                             templateImageUrl: self.templateImageUrl
                         )
                         uploadingVC.hidesBottomBarWhenPushed = true
-                        navigationController?.pushViewController(uploadingVC, animated: true)
-                        */
-                        
-                        // 临时提示
-                        SVProgressHUD.showInfo(withStatus: LocalString("提交生成任务成功"))
+                        self.navigationController?.pushViewController(uploadingVC, animated: true)
                     } else {
                         SVProgressHUD.showError(withStatus: LocalString("提交生成任务失败"))
                     }

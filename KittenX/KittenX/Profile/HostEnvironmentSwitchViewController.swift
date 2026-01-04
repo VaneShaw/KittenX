@@ -71,7 +71,7 @@ class HostEnvironmentSwitchViewController: BaseViewController {
     
     /// 保存按钮
     private lazy var saveButton: GradientButton = {
-        let button = GradientButton(title: LocalString("保存"))
+        let button = GradientButton.button(title: LocalString("保存"))
         button.addTarget(self, action: #selector(saveButtonTapped), for: .touchUpInside)
         return button
     }()
@@ -105,6 +105,7 @@ class HostEnvironmentSwitchViewController: BaseViewController {
         )
     }
     
+    @MainActor
     deinit {
         NotificationCenter.default.removeObserver(self)
     }

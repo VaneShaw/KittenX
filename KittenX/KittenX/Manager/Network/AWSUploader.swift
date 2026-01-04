@@ -221,7 +221,7 @@ class AWSUploader {
                 let tempFileURL = URL(fileURLWithPath: tempFilePath)
                 
                 // 2. 配置 AWS 服务（使用 Cognito 凭证提供者，与安卓版一致）
-                guard let awsRegion = regionTypeFromString(region) else {
+                guard let awsRegion = self.regionTypeFromString(region) else {
                     let error = NSError(domain: "AWSUploader", code: -1005, userInfo: [NSLocalizedDescriptionKey: "不支持的AWS区域: \(region)"])
                     DispatchQueue.main.async {
                         failure?(error)

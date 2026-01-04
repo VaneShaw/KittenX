@@ -156,12 +156,20 @@ struct APIResponseAnyModel: Codable {
         guard let data = data else {
             return [:]
         }
+        // 处理 NSNull 情况
+        if data.value is NSNull {
+            return [:]
+        }
         return data.value as? [String: Any] ?? [:]
     }
     
     /// 获取数据数组
     var dataArray: [[String: Any]] {
         guard let data = data else {
+            return []
+        }
+        // 处理 NSNull 情况
+        if data.value is NSNull {
             return []
         }
         if let array = data.value as? [[String: Any]] {
@@ -173,6 +181,10 @@ struct APIResponseAnyModel: Codable {
     /// 获取数据字符串
     var dataString: String {
         guard let data = data else {
+            return ""
+        }
+        // 处理 NSNull 情况
+        if data.value is NSNull {
             return ""
         }
         if let string = data.value as? String {
@@ -193,6 +205,14 @@ struct AnyCodable: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         
+        // 首先检查是否为 nil (null)
+        if container.decodeNil() {
+            // 对于 nil 值，使用 NSNull 作为占位符
+            // 注意：由于 value 是 Any 类型，不能直接存储 nil，所以使用 NSNull
+            value = NSNull()
+            return
+        }
+        
         if let bool = try? container.decode(Bool.self) {
             value = bool
         } else if let int = try? container.decode(Int.self) {
@@ -212,6 +232,12 @@ struct AnyCodable: Codable {
     
     func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
+        
+        // 处理 NSNull
+        if value is NSNull {
+            try container.encodeNil()
+            return
+        }
         
         switch value {
         case let bool as Bool:

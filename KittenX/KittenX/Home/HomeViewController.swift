@@ -96,6 +96,7 @@ class HomeViewController: UIViewController {
         )
     }
     
+    @MainActor
     deinit {
         // 移除通知监听
         NotificationCenter.default.removeObserver(self)
@@ -151,6 +152,7 @@ class HomeViewController: UIViewController {
         NetworkManager.shared.GET(MaterialAPI.typeList, parameters: nil, success: { [weak self] responseObject in
             guard let self = self else { return }
             
+            // 与OC版本保持一致，直接使用responseObject[@"data"]
             guard let dict = responseObject as? [String: Any],
                   let data = dict["data"] as? [[String: Any]] else {
                 self.types = []
@@ -307,6 +309,10 @@ extension HomeViewController: UICollectionViewDataSource {
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "HomeTabCell", for: indexPath) as! HomeTabCell
+        guard indexPath.item < types.count else {
+            KittenXError("HomeViewController: indexPath.item(\(indexPath.item))超出数组范围(\(types.count))")
+            return cell
+        }
         let model = types[indexPath.item]
         let selected = indexPath.item == currentIndex
         cell.configureWithTitle(model.displayName, selected: selected)
@@ -334,6 +340,10 @@ extension HomeViewController: UICollectionViewDelegate {
 extension HomeViewController: UICollectionViewDelegateFlowLayout {
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
+        guard indexPath.item < types.count else {
+            KittenXError("HomeViewController: sizeForItemAt indexPath.item(\(indexPath.item))超出数组范围(\(types.count))")
+            return CGSize(width: 100, height: 44)
+        }
         let model = types[indexPath.item]
         let title = model.displayName.isEmpty ? "" : model.displayName
         // 文字大小 20pt（选中和未选中一样）
