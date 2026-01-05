@@ -9,6 +9,7 @@ import UIKit
 import SnapKit
 import SDWebImage
 import SVProgressHUD
+import JXPagingView
 
 /// 个人中心视图控制器
 class ProfileViewController: UIViewController {
@@ -194,14 +195,9 @@ class ProfileViewController: UIViewController {
         return view
     }()
     
-    /// 分页ScrollView（简化版，替代JXPagerView）
-    lazy var pagesScrollView: UIScrollView = {
-        let scrollView = UIScrollView()
-        scrollView.isPagingEnabled = true
-        scrollView.showsHorizontalScrollIndicator = false
-        scrollView.backgroundColor = .clear
-        scrollView.delegate = self
-        return scrollView
+    /// JXPagerView (使用 JXPagingListRefreshView 支持子列表下拉刷新)
+    lazy var pagerView: JXPagingListRefreshView = {
+        return JXPagingListRefreshView(delegate: self)
     }()
     
     /// 生成列表视图控制器
@@ -216,9 +212,6 @@ class ProfileViewController: UIViewController {
     
     /// 当前Tab索引
     private var currentTabIndex: Int = 0
-    
-    /// 是否是程序化滚动
-    private var isProgrammaticScroll: Bool = false
     
     /// 用户信息
     private var userInfo: UserInfoModel?
@@ -241,7 +234,7 @@ class ProfileViewController: UIViewController {
         currentTabIndex = 0
         
         setupUI()
-        setupPagesScrollView()
+        setupJXPagerView()
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -249,6 +242,9 @@ class ProfileViewController: UIViewController {
         
         // 每次进入页面都刷新用户信息
         refreshUserInfo()
+        
+        // 注意：不在viewWillAppear中刷新列表数据，让listDidAppear来处理
+        // 这样可以避免第一个tab初始化时的问题
         
         // 如果从充值页面返回，调用内购检测
         if shouldCheckPaymentAfterRecharge {
@@ -258,6 +254,7 @@ class ProfileViewController: UIViewController {
             PaymentExceptionHandler.shared.checkAndRecoverPendingOrder()
         }
     }
+    
     
     deinit {
         avatarTapTimer?.invalidate()
@@ -400,12 +397,8 @@ class ProfileViewController: UIViewController {
     }
     
     private func setupTabView() {
-        view.addSubview(tabContainerView)
-        tabContainerView.snp.makeConstraints { make in
-            make.top.equalTo(headerView.snp.bottom)
-            make.left.right.equalToSuperview()
-            make.height.equalTo(84)
-        }
+        // Tab区域不直接添加到view，而是作为pinSectionHeader
+        // 注意：Tab区域不直接添加到view，而是作为pinSectionHeader
         
         tabContainerView.addSubview(generateTabButton)
         generateTabButton.snp.makeConstraints { make in
@@ -428,32 +421,27 @@ class ProfileViewController: UIViewController {
         }
     }
     
-    private func setupPagesScrollView() {
-        view.addSubview(pagesScrollView)
-        pagesScrollView.snp.makeConstraints { make in
-            make.top.equalTo(tabContainerView.snp.bottom)
+    private func setupJXPagerView() {
+        // 创建列表视图控制器
+        // generateListVC和likeListVC已经在lazy var中初始化
+        
+        // 设置mainTableView的gestureDelegate
+        pagerView.mainTableView.gestureDelegate = self
+        pagerView.mainTableView.backgroundColor = .clear
+        // 设置 contentInsetAdjustmentBehavior，确保在嵌套滚动中刷新能正常工作
+        if #available(iOS 11.0, *) {
+            pagerView.mainTableView.contentInsetAdjustmentBehavior = .never
+        }
+        view.addSubview(pagerView)
+        
+        pagerView.snp.makeConstraints { make in
+            make.top.equalTo(view)
             make.left.right.bottom.equalToSuperview()
         }
         
-        // 添加GenerateListViewController和LikeListViewController
-        addChild(generateListVC)
-        pagesScrollView.addSubview(generateListVC.view)
-        generateListVC.view.snp.makeConstraints { make in
-            make.left.top.bottom.equalToSuperview()
-            make.width.equalTo(Screen.width)
-        }
-        generateListVC.didMove(toParent: self)
-        
-        addChild(likeListVC)
-        pagesScrollView.addSubview(likeListVC.view)
-        likeListVC.view.snp.makeConstraints { make in
-            make.left.equalTo(generateListVC.view.snp.right)
-            make.top.bottom.right.equalToSuperview()
-            make.width.equalTo(Screen.width)
-        }
-        likeListVC.didMove(toParent: self)
-        
-        pagesScrollView.contentSize = CGSize(width: Screen.width * 2, height: 0)
+        // 嵌套联动已经通过JXPagingViewListViewDelegate的listViewDidScrollCallback实现
+        // Tab状态同步在Tab点击时已经更新，用户滑动切换列表时可以通过currentIndex获取
+        // 如果需要实时同步Tab状态，可以在适当的时机检查pagerView.listContainerView.currentIndex
     }
     
     // MARK: - Public Methods
@@ -536,20 +524,26 @@ class ProfileViewController: UIViewController {
     
     @objc private func onGenerateTabClick() {
         guard currentTabIndex != 0 else { return }
+        
+        // 先触发初始化，确保视图控制器被加载
+        pagerView.listContainerView.didClickSelectedItem(at: 0)
+        // 更新状态
         currentTabIndex = 0
         updateTabState()
-        // 滚动到生成列表
-        isProgrammaticScroll = true
-        pagesScrollView.setContentOffset(CGPoint(x: 0, y: 0), animated: true)
+        // 滚动到对应位置
+        pagerView.listContainerView.scrollView.setContentOffset(CGPoint(x: 0, y: 0), animated: true)
     }
     
     @objc private func onLikeTabClick() {
         guard currentTabIndex != 1 else { return }
+        
+        // 先触发初始化，确保视图控制器被加载
+        pagerView.listContainerView.didClickSelectedItem(at: 1)
+        // 更新状态
         currentTabIndex = 1
         updateTabState()
-        // 滚动到点赞列表
-        isProgrammaticScroll = true
-        pagesScrollView.setContentOffset(CGPoint(x: Screen.width, y: 0), animated: true)
+        // 滚动到对应位置
+        pagerView.listContainerView.scrollView.setContentOffset(CGPoint(x: Screen.width, y: 0), animated: true)
     }
     
     private func updateTabState() {
@@ -654,30 +648,54 @@ class ProfileViewController: UIViewController {
     }
 }
 
-// MARK: - UIScrollViewDelegate
+// MARK: - JXPagingViewDelegate
 
-extension ProfileViewController: UIScrollViewDelegate {
+extension ProfileViewController: JXPagingViewDelegate {
     
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        // 同步Tab状态
-        guard !isProgrammaticScroll else { return }
-        
-        let offsetX = scrollView.contentOffset.x
-        let pageWidth = Screen.width
-        let newTabIndex = Int(round(offsetX / pageWidth))
-        
-        if newTabIndex != currentTabIndex && newTabIndex >= 0 && newTabIndex <= 1 {
-            currentTabIndex = newTabIndex
-            updateTabState()
+    func tableHeaderViewHeight(in pagingView: JXPagingView) -> Int {
+        // 计算headerView的高度（不包括Tab区域）
+        // 顶部按钮区域: 44
+        // 用户信息区域: 75 (头像高度) + 16 (顶部间距)
+        // 会员状态区域: 24 + 22 + 15 + 44 + 13 = 118 (估算)
+        // 金币区域: 56
+        // 总间距: 20 + 16 + 24 + 24 + 24 = 108
+        // 总计: 44 + 91 + 118 + 56 + 108 = 417
+        return 360
+    }
+    
+    func tableHeaderView(in pagingView: JXPagingView) -> UIView {
+        return headerView
+    }
+    
+    func heightForPinSectionHeader(in pagingView: JXPagingView) -> Int {
+        // Tab区域高度 + 上下间距
+        return 84 // 44 (Tab高度) + 20 (上方间距)
+    }
+    
+    func viewForPinSectionHeader(in pagingView: JXPagingView) -> UIView {
+        // Tab区域会由JXPagingView管理，不需要手动添加到view
+        return tabContainerView
+    }
+    
+    func numberOfLists(in pagingView: JXPagingView) -> Int {
+        return 2
+    }
+    
+    func pagingView(_ pagingView: JXPagingView, initListAtIndex index: Int) -> JXPagingViewListViewDelegate {
+        if index == 0 {
+            return generateListVC
+        } else {
+            return likeListVC
         }
     }
+}
+
+// MARK: - JXPagingMainTableViewGestureDelegate
+
+extension ProfileViewController: JXPagingMainTableViewGestureDelegate {
     
-    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
-        isProgrammaticScroll = false
-    }
-    
-    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        isProgrammaticScroll = false
+    func mainTableViewGestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        return true
     }
 }
 

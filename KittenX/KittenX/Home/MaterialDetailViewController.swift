@@ -354,11 +354,19 @@ class MaterialDetailViewController: BaseViewController {
         let screenWidth = Screen.width
         let imageHeight = screenWidth * (imageSize.height / imageSize.width)
         
-        materialImageView.snp.updateConstraints { make in
+        // 使用 remakeConstraints 重新创建约束，因为初始约束是相对于宽度的，需要改为固定值
+        materialImageView.snp.remakeConstraints { make in
+            make.top.left.right.equalToSuperview()
+            make.width.equalToSuperview()
             make.height.equalTo(imageHeight)
         }
         
-        contentView.snp.updateConstraints { make in
+        // contentView 使用 remakeConstraints 重新创建约束
+        // 注意：不能同时使用 edges 和 height，因为 edges 包含 bottom，会与 height 冲突
+        // 所以使用 top、left、right、width、height 来替代 edges
+        contentView.snp.remakeConstraints { make in
+            make.top.left.right.equalToSuperview()
+            make.width.equalToSuperview()
             make.height.greaterThanOrEqualTo(imageHeight)
         }
     }

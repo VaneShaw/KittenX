@@ -9,6 +9,7 @@ import UIKit
 import SnapKit
 import SDWebImage
 import ESPullToRefresh
+import JXPagingView
 
 /// 滚动代理协议（用于嵌套滚动）
 protocol LikeListViewControllerScrollDelegate: AnyObject {
@@ -211,42 +212,52 @@ class LikeListViewController: UIViewController {
         
         NetworkManager.shared.GET(MaterialAPI.favoriteList, parameters: parameters, success: { [weak self] responseObject in
             guard let self = self else { return }
-            self.isLoading = false
-            self.endRefreshing()
             
             guard let dict = responseObject as? [String: Any],
                   let data = dict["data"] as? [[String: Any]] else {
-                if isRefresh {
-                    self.dataList.removeAll()
+                DispatchQueue.main.async {
+                    self.isLoading = false
+                    if isRefresh {
+                        self.dataList.removeAll()
+                    }
+                    self.hasMoreData = false
+                    self.endRefreshing()
+                    self.updateUI()
                 }
-                self.hasMoreData = false
-                self.updateUI()
                 return
             }
             
             let models = MaterialItemModel.modelsFromResponse(data)
-            if isRefresh {
-                self.dataList.removeAll()
-            }
             
-            if models.count > 0 {
-                self.dataList.append(contentsOf: models)
-                // 更新index：已加载的数据数量
-                self.index += models.count
-                // 判断是否还有更多数据：如果返回的数据少于请求的数量，说明没有更多数据了
-                self.hasMoreData = models.count >= self.count
-            } else {
-                // 返回空数组，说明没有更多数据了
-                self.hasMoreData = false
+            DispatchQueue.main.async {
+                self.isLoading = false
+                
+                if isRefresh {
+                    self.dataList.removeAll()
+                }
+                
+                if models.count > 0 {
+                    self.dataList.append(contentsOf: models)
+                    // 更新index：已加载的数据数量
+                    self.index += models.count
+                    // 判断是否还有更多数据：如果返回的数据少于请求的数量，说明没有更多数据了
+                    self.hasMoreData = models.count >= self.count
+                } else {
+                    // 返回空数组，说明没有更多数据了
+                    self.hasMoreData = false
+                }
+                
+                self.endRefreshing()
+                self.updateUI()
             }
-            
-            self.updateUI()
         }, failure: { [weak self] error in
             guard let self = self else { return }
-            self.isLoading = false
-            self.endRefreshing()
-            self.hasMoreData = false
-            self.updateUI()
+            DispatchQueue.main.async {
+                self.isLoading = false
+                self.hasMoreData = false
+                self.endRefreshing()
+                self.updateUI()
+            }
         })
     }
     
@@ -324,6 +335,37 @@ extension LikeListViewController: UIScrollViewDelegate {
         
         // 通知代理
         scrollDelegate?.likeListViewController(self, didScrollToOffset: scrollView.contentOffset.y)
+    }
+}
+
+// MARK: - JXPagingViewListViewDelegate
+
+extension LikeListViewController: JXPagingViewListViewDelegate {
+    
+    func listView() -> UIView {
+        return view
+    }
+    
+    func listScrollView() -> UIScrollView {
+        return collectionView
+    }
+    
+    func listViewDidScrollCallback(callback: @escaping (UIScrollView) -> Void) {
+        listViewDidScrollCallback = callback
+    }
+    
+    func listScrollViewWillResetContentOffset() {
+        // 当主滚动视图滚动到顶部时，会调用此方法重置子列表的contentOffset
+        // 在 JXPagingView 嵌套滚动中，当主滚动视图的 header 还没有消失时，
+        // 子列表的 contentOffset 会被重置，此时下拉刷新才能正常工作
+        // 注意：OC版本此方法是空的，让JXPagingView自己处理，不需要手动重置
+    }
+    
+    func listDidAppear() {
+        // 列表已经出现时，如果数据为空，自动加载数据
+        if dataList.count == 0 && !isLoading {
+            loadData(isRefresh: true)
+        }
     }
 }
 

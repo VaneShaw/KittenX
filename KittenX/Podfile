@@ -52,7 +52,7 @@ target 'KittenX' do
   # 或者使用系统 NSCache（无需第三方库）
   
   # MARK: - 分页视图（Swift 版本）
-  pod 'Parchment', '~> 3.2'  # 替代 JXPagingView
+  pod 'JXPagingView/Paging'  # 分页视图组件
   
   # MARK: - 富文本（可选：使用系统 TextKit 或保留）
   # 如果 YYText 功能复杂，可以保留；否则使用系统 TextKit
