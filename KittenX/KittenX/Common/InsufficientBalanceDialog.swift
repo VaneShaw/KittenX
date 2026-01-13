@@ -70,12 +70,15 @@ class InsufficientBalanceDialog: UIView {
         }
         
         let isEnabled = leftCount > 0
-        let startColor = isEnabled ? UIColor.hex(0x87FBFF) : UIColor.hex(0xEAEDE4)
-        let endColor = isEnabled ? UIColor.hex(0xE8FCC5) : UIColor.hex(0xEAEDE4)
         
         let buttonTitle = String(format: LocalString("watch_ads_and_get_coins_for_free"), leftCount)
         
-        let button = GradientButton.button(title: buttonTitle, startColor: startColor, endColor: endColor)
+        let button: GradientButton
+        if isEnabled {
+            button = GradientButton.button(title: buttonTitle)
+        } else {
+            button = GradientButton.button(title: buttonTitle, startColor: UIColor.hex(0xEAEDE4), endColor: UIColor.hex(0xEAEDE4))
+        }
         button.cornerRadius = 20
         button.buttonHeight = 50
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)

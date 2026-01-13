@@ -246,9 +246,14 @@ class GenerateListCell: UITableViewCell {
         
         // 创建渐变背景layer
         let gradientLayer = CAGradientLayer()
-        gradientLayer.colors = [UIColor.hex(0x0AEA6F).cgColor, UIColor.hex(0x1CB3C1).cgColor]
-        gradientLayer.startPoint = CGPoint(x: 0, y: 0)
-        gradientLayer.endPoint = CGPoint(x: 0, y: 1)
+        gradientLayer.colors = [
+            UIColor.hex(0x8809F4).cgColor,
+            UIColor.hex(0xEE22FD).cgColor,
+            UIColor.hex(0xFFB28A).cgColor
+        ]
+        gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
+        gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        gradientLayer.locations = [0.0, 0.5, 1.0]
         statusBackgroundView.layer.addSublayer(gradientLayer)
         statusGradientLayer = gradientLayer
         

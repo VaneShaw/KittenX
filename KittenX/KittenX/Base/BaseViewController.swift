@@ -112,7 +112,7 @@ class BaseViewController: UIViewController {
         customBackButton.snp.makeConstraints { make in
             make.left.equalToSuperview().offset(20)
             make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(20)
-            make.width.height.equalTo(23)
+            make.width.height.equalTo(45)
         }
         
         // 根据showBackButton属性控制显示/隐藏

@@ -140,11 +140,7 @@ class SignInDialog: UIView {
     }()
     
     private lazy var signButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("sign_button"),
-            startColor: UIColor.hex(0x0AEA6F),
-            endColor: UIColor.hex(0x1CB3C1)
-        )
+        let button = GradientButton.button(title: LocalString("sign_button"))
         button.cornerRadius = 20
         button.buttonHeight = 48
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)

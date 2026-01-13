@@ -44,9 +44,11 @@ class SignDayCell: UICollectionViewCell {
         layer.endPoint = CGPoint(x: 1, y: 0.5)
         layer.cornerRadius = 10
         layer.colors = [
-            UIColor.hex(0xF4FFCB).cgColor,
-            UIColor.hex(0xBDFFE2).cgColor
+            UIColor.hex(0x8809F4).cgColor,
+            UIColor.hex(0xEE22FD).cgColor,
+            UIColor.hex(0xFFB28A).cgColor
         ]
+        layer.locations = [0.0, 0.5, 1.0]
         return layer
     }()
     

@@ -165,11 +165,7 @@ class ContactUsViewController: BaseViewController {
     
     /// 提交按钮（48dp高度，渐变背景#0AEA6F到#1CB3C1，radius 12dp）
     private lazy var submitButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("提交"),
-            startColor: UIColor.hex(0x0AEA6F),
-            endColor: UIColor.hex(0x1CB3C1)
-        )
+        let button = GradientButton.button(title: LocalString("提交"))
         button.cornerRadius = 12.0
         button.buttonHeight = 48.0
         button.setTitleColor(.white, for: .normal)

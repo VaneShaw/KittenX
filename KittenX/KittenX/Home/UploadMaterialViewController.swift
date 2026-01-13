@@ -109,13 +109,7 @@ class UploadMaterialViewController: BaseViewController {
     
     /// 上传按钮（渐变背景#0AEA6F到#1CB3C1，包含图标icon_photo_upload）
     lazy var uploadButton: GradientButton = {
-        // 渐变起始颜色：#0AEA6F (RGB: 10, 234, 111)
-        // 渐变结束颜色：#1CB3C1 (RGB: 28, 179, 193)
-        let button = GradientButton.button(
-            title: LocalString("上传"),
-            startColor: UIColor.rgb(10, 234, 111),
-            endColor: UIColor.rgb(28, 179, 193)
-        )
+        let button = GradientButton.button(title: LocalString("上传"))
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.cornerRadius = CornerRadius.radius12
@@ -269,6 +263,7 @@ class UploadMaterialViewController: BaseViewController {
         uploadButton.addSubview(uploadIconView)
         uploadIconView.snp.makeConstraints { make in
             make.centerY.equalTo(uploadButton)
+            make.centerX.equalTo(uploadButton) // 先创建centerX约束，后续会在viewDidLayoutSubviews中更新
             make.width.height.equalTo(20)
             // 图标位置会在viewDidLayoutSubviews中调整
         }

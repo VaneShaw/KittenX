@@ -103,11 +103,7 @@ class UploadingViewController: BaseViewController {
     
     /// VIP加速按钮
     private lazy var vipButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("开通会员加速生成"),
-            startColor: UIColor.rgb(10, 234, 111), // #0AEA6F
-            endColor: UIColor.rgb(28, 179, 193) // #1CB3C1
-        )
+        let button = GradientButton.button(title: LocalString("开通会员加速生成"))
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16) // 16sp
         button.cornerRadius = CornerRadius.radius12

@@ -32,16 +32,14 @@ class LoginViewController: UIViewController {
     }()
     
     /// 快速登录按钮
-    private lazy var quickLoginButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("快速登录"),
-            startColor: UIColor(red: 0x0A/255.0, green: 0xEA/255.0, blue: 0x6F/255.0, alpha: 1.0),
-            endColor: UIColor(red: 0x1C/255.0, green: 0xB3/255.0, blue: 0xC1/255.0, alpha: 1.0)
-        )
+    private lazy var quickLoginButton: UIButton = {
+        let button = UIButton(type:.custom)
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)
         button.titleLabel?.font = UIFont.medium(16)
-        button.cornerRadius = 12.0
+        button.layer.cornerRadius = 23.0
+        button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(quickLoginButtonTapped(_:)), for: .touchUpInside)
+        button.setImage(UIImage(named: "icon_login_quick"), for: .normal)
         return button
     }()
     
@@ -49,10 +47,10 @@ class LoginViewController: UIViewController {
     private lazy var appleLoginButton: UIButton = {
         let button = UIButton(type: .custom)
         button.setTitle(LocalString("使用 Apple 登录"), for: .normal)
-        button.setTitleColor(.white, for: .normal)
+        button.setTitleColor(.black, for: .normal)
         button.titleLabel?.font = UIFont.medium(16)
-        button.backgroundColor = UIColor(red: 0x1B/255.0, green: 0x2A/255.0, blue: 0x3C/255.0, alpha: 1.0)
-        button.layer.cornerRadius = 12.0
+        button.backgroundColor = UIColor.white
+        button.layer.cornerRadius = 25.0
         button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(appleLoginButtonTapped(_:)), for: .touchUpInside)
         return button
@@ -61,13 +59,13 @@ class LoginViewController: UIViewController {
     /// 账号登录按钮
     private lazy var accountLoginButton: UIButton = {
         let button = UIButton(type: .custom)
-        button.setTitle(LocalString("账号密码登录"), for: .normal)
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)
         button.titleLabel?.font = UIFont.medium(16)
         button.backgroundColor = .white
-        button.layer.cornerRadius = 12.0
+        button.layer.cornerRadius = 23.0
         button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(accountLoginButtonTapped(_:)), for: .touchUpInside)
+        button.setImage(UIImage(named: "icon_login_account"), for: .normal)
         return button
     }()
     
@@ -149,17 +147,7 @@ class LoginViewController: UIViewController {
     }
     
     private func setupLoginButtons() {
-        // 快速登录按钮图标
-        let quickIcon = UIImageView(image: UIImage(named: "icon_login_quick"))
-        quickIcon.contentMode = .scaleAspectFit
-        quickLoginButton.addSubview(quickIcon)
-        quickIcon.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(16)
-            make.centerY.equalToSuperview()
-            make.width.height.equalTo(22)
-        }
-        quickLoginButton.titleLabel?.textAlignment = .center
-        view.addSubview(quickLoginButton)
+       
         
         // Apple登录按钮图标
         let appleIcon = UIImageView(image: UIImage(named: "icon_login_apple"))
@@ -173,16 +161,28 @@ class LoginViewController: UIViewController {
         appleLoginButton.titleLabel?.textAlignment = .center
         view.addSubview(appleLoginButton)
         
-        // 账号登录按钮图标
-        let accountIcon = UIImageView(image: UIImage(named: "icon_login_account"))
-        accountIcon.contentMode = .scaleAspectFit
-        accountLoginButton.addSubview(accountIcon)
-        accountIcon.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(16)
-            make.centerY.equalToSuperview()
-            make.width.height.equalTo(20)
-        }
-        accountLoginButton.titleLabel?.textAlignment = .center
+//        // 快速登录按钮图标
+//        let quickIcon = UIImageView(image: UIImage(named: "icon_login_quick"))
+//        quickIcon.contentMode = .scaleAspectFit
+//        quickLoginButton.addSubview(quickIcon)
+//        quickIcon.snp.makeConstraints { make in
+//            make.left.equalToSuperview().offset(16)
+//            make.centerY.equalToSuperview()
+//            make.width.height.equalTo(22)
+//        }
+//        quickLoginButton.titleLabel?.textAlignment = .center
+        view.addSubview(quickLoginButton)
+        
+//        // 账号登录按钮图标
+//        let accountIcon = UIImageView(image: UIImage(named: "icon_login_account"))
+//        accountIcon.contentMode = .scaleAspectFit
+//        accountLoginButton.addSubview(accountIcon)
+//        accountIcon.snp.makeConstraints { make in
+//            make.left.equalToSuperview().offset(16)
+//            make.centerY.equalToSuperview()
+//            make.width.height.equalTo(20)
+//        }
+//        accountLoginButton.titleLabel?.textAlignment = .center
         view.addSubview(accountLoginButton)
     }
     
@@ -217,14 +217,14 @@ class LoginViewController: UIViewController {
         // 设置"用户协议"为链接颜色
         if let userAgreementRange = fullText.range(of: userAgreement) {
             let nsRange = NSRange(userAgreementRange, in: fullText)
-            let linkColor = UIColor(red: 0x2B/255.0, green: 0xD7/255.0, blue: 0xB4/255.0, alpha: 1.0)
+            let linkColor = UIColor(red: 0xED/255.0, green: 0x20/255.0, blue: 0xFD/255.0, alpha: 1.0)
             attributedString.addAttribute(.foregroundColor, value: linkColor, range: nsRange)
         }
         
         // 设置"隐私政策"为链接颜色
         if let privacyPolicyRange = fullText.range(of: privacyPolicy) {
             let nsRange = NSRange(privacyPolicyRange, in: fullText)
-            let linkColor = UIColor(red: 0x2B/255.0, green: 0xD7/255.0, blue: 0xB4/255.0, alpha: 1.0)
+            let linkColor = UIColor(red: 0xED/255.0, green: 0x20/255.0, blue: 0xFD/255.0, alpha: 1.0)
             attributedString.addAttribute(.foregroundColor, value: linkColor, range: nsRange)
         }
         
@@ -238,46 +238,19 @@ class LoginViewController: UIViewController {
     }
     
     private func setupConstraints() {
-        // 创建占位视图，让按钮靠底部
-        let spacerView = UIView()
-        view.addSubview(spacerView)
-        spacerView.snp.makeConstraints { make in
-            make.top.equalTo(logoImageView.snp.bottom)
-            make.left.right.equalToSuperview()
-        }
-        
-        // 快速登录按钮
-        quickLoginButton.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(20)
-            make.right.equalToSuperview().offset(-20)
-            make.top.equalTo(spacerView.snp.bottom)
-            make.height.equalTo(48)
-        }
-        
-        // 设置spacerView的底部约束
-        spacerView.snp.makeConstraints { make in
-            make.bottom.equalTo(quickLoginButton.snp.top)
-        }
-        
+  
         // Apple登录按钮
         appleLoginButton.snp.makeConstraints { make in
-            make.left.right.equalTo(quickLoginButton)
-            make.top.equalTo(quickLoginButton.snp.bottom).offset(12)
-            make.height.equalTo(48)
-        }
-        
-        // 账号登录按钮
-        accountLoginButton.snp.makeConstraints { make in
-            make.left.right.equalTo(quickLoginButton)
-            make.top.equalTo(appleLoginButton.snp.bottom).offset(12)
-            make.height.equalTo(48)
+            make.left.equalToSuperview().offset(20)
+            make.right.equalToSuperview().offset(-20)
+            make.top.equalTo(self.view.snp.centerY).offset(100)
+            make.height.equalTo(50)
         }
         
         // 协议复选框
         agreementCheckbox.snp.makeConstraints { make in
             make.left.equalToSuperview().offset(20)
-            make.top.equalTo(accountLoginButton.snp.bottom).offset(14)
-            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-20)
+            make.top.equalTo(appleLoginButton.snp.bottom).offset(14)
             make.width.height.equalTo(18)
         }
         
@@ -287,6 +260,22 @@ class LoginViewController: UIViewController {
             make.right.equalToSuperview().offset(-20)
             make.centerY.equalTo(agreementCheckbox)
         }
+        
+        // 快速登录按钮
+        quickLoginButton.snp.makeConstraints { make in
+            make.left.equalToSuperview().offset(125);
+            make.bottom.equalTo(-55);
+            make.width.height.equalTo(46)
+        }
+        
+        // 账号登录按钮
+        accountLoginButton.snp.makeConstraints { make in
+            make.right.equalToSuperview().offset(-125);
+            make.bottom.equalTo(-55);
+            make.width.height.equalTo(46)
+        }
+        
+        
     }
     
     // MARK: - Observers
@@ -312,9 +301,9 @@ class LoginViewController: UIViewController {
     }
     
     private func updateButtonTitles() {
-        quickLoginButton.setTitle(LocalString("快速登录"), for: .normal)
+//        quickLoginButton.setTitle(LocalString("快速登录"), for: .normal)
         appleLoginButton.setTitle(LocalString("使用 Apple 登录"), for: .normal)
-        accountLoginButton.setTitle(LocalString("账号密码登录"), for: .normal)
+//        accountLoginButton.setTitle(LocalString("账号密码登录"), for: .normal)
     }
     
     // MARK: - Button Actions

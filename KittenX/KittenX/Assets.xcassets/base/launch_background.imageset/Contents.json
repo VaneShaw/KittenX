@@ -1,17 +1,16 @@
 {
   "images" : [
     {
-      "filename" : "熊猫压缩的 2.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "熊猫压缩的 1.png",
+      "filename" : "bg_startup page@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "熊猫压缩的.png",
+      "filename" : "bg_startup page@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

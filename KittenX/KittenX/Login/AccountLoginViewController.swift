@@ -38,17 +38,18 @@ class AccountLoginViewController: BaseViewController {
     /// 账号输入框
     private lazy var accountTextField: UITextField = {
         let textField = UITextField()
-        textField.backgroundColor = UIColor(white: 1.0, alpha: 0.1)
-        textField.layer.cornerRadius = 8
+        textField.backgroundColor = .clear
+        textField.layer.cornerRadius = 0
         textField.layer.borderWidth = 0
+        textField.borderStyle = .none
         textField.textColor = .white
         textField.font = UIFont.regular(16)
         textField.placeholder = LocalString("Please enter your account")
         
-        // 添加左边距
-        let leftPaddingView = UIView(frame: CGRect(x: 0, y: 0, width: 15, height: 0))
-        textField.leftView = leftPaddingView
-        textField.leftViewMode = .always
+//        // 添加左边距
+//        let leftPaddingView = UIView(frame: CGRect(x: 0, y: 0, width: 15, height: 0))
+//        textField.leftView = leftPaddingView
+//        textField.leftViewMode = .always
         
         // 添加清除按钮
         let clearButton = UIButton(type: .custom)
@@ -64,6 +65,13 @@ class AccountLoginViewController: BaseViewController {
         textField.rightViewMode = .always
         
         return textField
+    }()
+    
+    /// 账号输入框下方横线
+    private lazy var accountLineView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.hex(0xFFFFFF).withAlphaComponent(0.3)
+        return view
     }()
     
     /// 密码容器
@@ -85,29 +93,37 @@ class AccountLoginViewController: BaseViewController {
     /// 密码输入框
     private lazy var passwordTextField: UITextField = {
         let textField = UITextField()
-        textField.backgroundColor = UIColor(white: 1.0, alpha: 0.1)
-        textField.layer.cornerRadius = 8
+        textField.backgroundColor = .clear
+        textField.layer.cornerRadius = 0
         textField.layer.borderWidth = 0
+        textField.borderStyle = .none
         textField.textColor = .white
         textField.font = UIFont.regular(16)
         textField.placeholder = LocalString("Please enter your password")
         textField.isSecureTextEntry = true
         
-        // 添加左边距
-        let leftPaddingView = UIView(frame: CGRect(x: 0, y: 0, width: 15, height: 0))
-        textField.leftView = leftPaddingView
-        textField.leftViewMode = .always
+//        // 添加左边距
+//        let leftPaddingView = UIView(frame: CGRect(x: 0, y: 0, width: 15, height: 0))
+//        textField.leftView = leftPaddingView
+//        textField.leftViewMode = .always
         
         return textField
+    }()
+    
+    /// 密码输入框下方横线
+    private lazy var passwordLineView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.hex(0xFFFFFF).withAlphaComponent(0.3)
+        return view
     }()
     
     /// 登录按钮
     private lazy var loginButton: UIButton = {
         let button = UIButton(type: .custom)
         button.setTitle(LocalString("Login"), for: .normal)
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.setTitleColor(UIColor.white, for: .normal)
         button.titleLabel?.font = UIFont.medium(18)
-        button.layer.cornerRadius = 10
+        button.layer.cornerRadius = 25
         button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(loginButtonTapped(_:)), for: .touchUpInside)
         return button
@@ -184,11 +200,12 @@ class AccountLoginViewController: BaseViewController {
         
         accountContainer.addSubview(accountLabel)
         accountContainer.addSubview(accountTextField)
+        accountContainer.addSubview(accountLineView)
         
         accountIcon.snp.makeConstraints { make in
             make.left.equalToSuperview()
             make.centerY.equalTo(accountLabel)
-            make.width.height.equalTo(16)
+            make.width.height.equalTo(23)
         }
         
         accountLabel.snp.makeConstraints { make in
@@ -198,8 +215,15 @@ class AccountLoginViewController: BaseViewController {
         
         accountTextField.snp.makeConstraints { make in
             make.left.right.equalToSuperview()
-            make.top.equalTo(accountLabel.snp.bottom).offset(8)
+            make.top.equalTo(accountLabel.snp.bottom).offset(20)
             make.height.equalTo(44)
+        }
+        
+        accountLineView.snp.makeConstraints { make in
+            make.left.equalToSuperview().offset(0)
+            make.right.equalToSuperview().offset(0)
+            make.top.equalTo(accountTextField.snp.bottom)
+            make.height.equalTo(1)
         }
     }
     
@@ -213,11 +237,12 @@ class AccountLoginViewController: BaseViewController {
         
         passwordContainer.addSubview(passwordLabel)
         passwordContainer.addSubview(passwordTextField)
+        passwordContainer.addSubview(passwordLineView)
         
         passwordIcon.snp.makeConstraints { make in
             make.left.equalToSuperview()
             make.centerY.equalTo(passwordLabel)
-            make.width.height.equalTo(16)
+            make.width.height.equalTo(23)
         }
         
         passwordLabel.snp.makeConstraints { make in
@@ -227,8 +252,15 @@ class AccountLoginViewController: BaseViewController {
         
         passwordTextField.snp.makeConstraints { make in
             make.left.right.equalToSuperview()
-            make.top.equalTo(passwordLabel.snp.bottom).offset(8)
+            make.top.equalTo(passwordLabel.snp.bottom).offset(20)
             make.height.equalTo(44)
+        }
+        
+        passwordLineView.snp.makeConstraints { make in
+            make.left.equalToSuperview().offset(0)
+            make.right.equalToSuperview().offset(0)
+            make.top.equalTo(passwordTextField.snp.bottom)
+            make.height.equalTo(1)
         }
     }
     
@@ -236,11 +268,13 @@ class AccountLoginViewController: BaseViewController {
         // 设置渐变背景
         let gradientLayer = CAGradientLayer()
         gradientLayer.colors = [
-            UIColor(red: 0.0, green: 0.8, blue: 0.4, alpha: 1.0).cgColor,
-            UIColor(red: 0.0, green: 0.6, blue: 0.8, alpha: 1.0).cgColor
+            UIColor.hex(0x8809F4).cgColor,
+            UIColor.hex(0xEE22FD).cgColor,
+            UIColor.hex(0xFFB28A).cgColor
         ]
-        gradientLayer.startPoint = CGPoint(x: 0, y: 0)
-        gradientLayer.endPoint = CGPoint(x: 1, y: 0)
+        gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
+        gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        gradientLayer.locations = [0.0, 0.5, 1.0]
         gradientLayer.cornerRadius = 10
         loginButton.layer.insertSublayer(gradientLayer, at: 0)
         loginButtonGradientLayer = gradientLayer
@@ -280,13 +314,13 @@ class AccountLoginViewController: BaseViewController {
         
         if let userAgreementRange = fullText.range(of: userAgreement) {
             let nsRange = NSRange(userAgreementRange, in: fullText)
-            let linkColor = UIColor(red: 0x2B/255.0, green: 0xD7/255.0, blue: 0xB4/255.0, alpha: 1.0)
+            let linkColor = UIColor(red: 0xED/255.0, green: 0x20/255.0, blue: 0xFD/255.0, alpha: 1.0)
             attributedString.addAttribute(.foregroundColor, value: linkColor, range: nsRange)
         }
         
         if let privacyPolicyRange = fullText.range(of: privacyPolicy) {
             let nsRange = NSRange(privacyPolicyRange, in: fullText)
-            let linkColor = UIColor(red: 0x2B/255.0, green: 0xD7/255.0, blue: 0xB4/255.0, alpha: 1.0)
+            let linkColor = UIColor(red: 0xED/255.0, green: 0x20/255.0, blue: 0xFD/255.0, alpha: 1.0)
             attributedString.addAttribute(.foregroundColor, value: linkColor, range: nsRange)
         }
         
@@ -300,15 +334,15 @@ class AccountLoginViewController: BaseViewController {
     
     private func setupConstraints() {
         accountContainer.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(40)
-            make.right.equalToSuperview().offset(-40)
+            make.left.equalToSuperview().offset(20)
+            make.right.equalToSuperview().offset(-20)
             make.top.equalTo(customBackButton.snp.bottom).offset(60)
             make.height.equalTo(100)
         }
         
         passwordContainer.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(40)
-            make.right.equalToSuperview().offset(-40)
+            make.left.equalToSuperview().offset(20)
+            make.right.equalToSuperview().offset(-20)
             make.top.equalTo(accountContainer.snp.bottom).offset(30)
             make.height.equalTo(100)
         }

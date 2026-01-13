@@ -429,14 +429,16 @@ class SubscribeDialog: UIView {
         }
         
         // 渐变背景 - 从左往右渐变
-        // 起始颜色：#F4FFCB，终止颜色：#BDFFE2
+        // 使用默认三色渐变：#8809F4 -> #EE22FD -> #FFB28A
         let gradient = CAGradientLayer()
         gradient.colors = [
-            UIColor.hex(0xF4FFCB).cgColor, // 起始颜色：#F4FFCB
-            UIColor.hex(0xBDFFE2).cgColor  // 终止颜色：#BDFFE2
+            UIColor.hex(0x8809F4).cgColor,
+            UIColor.hex(0xEE22FD).cgColor,
+            UIColor.hex(0xFFB28A).cgColor
         ]
         gradient.startPoint = CGPoint(x: 0, y: 0.5) // 左边中间（从左往右）
         gradient.endPoint = CGPoint(x: 1, y: 0.5) // 右边中间（从左往右）
+        gradient.locations = [0.0, 0.5, 1.0]
         gradient.cornerRadius = 10
         // 设置初始frame（即使可能不准确，会在layoutSubviews中更新）
         gradient.frame = CGRect(x: 0, y: 0, width: 300, height: 80)

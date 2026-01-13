@@ -12,17 +12,42 @@ import SnapKit
 /// 支持水平渐变效果，常见用于主要操作按钮
 class GradientButton: UIButton {
     
-    /// 渐变起始颜色（左侧）
-    var gradientStartColor: UIColor = UIColor(red: 0.2, green: 0.8, blue: 0.4, alpha: 1.0) {
+    /// 渐变颜色数组（从左到右）
+    var gradientColors: [UIColor] = [
+        UIColor.hex(0x8809F4),
+        UIColor.hex(0xEE22FD),
+        UIColor.hex(0xFFB28A)
+    ] {
         didSet {
             updateGradientColors()
         }
     }
     
-    /// 渐变结束颜色（右侧）
-    var gradientEndColor: UIColor = UIColor(red: 0.0, green: 0.6, blue: 0.7, alpha: 1.0) {
-        didSet {
-            updateGradientColors()
+    /// 渐变起始颜色（左侧）- 兼容旧代码
+    var gradientStartColor: UIColor {
+        get {
+            return gradientColors.first ?? UIColor.hex(0x8809F4)
+        }
+        set {
+            if gradientColors.isEmpty {
+                gradientColors = [newValue]
+            } else {
+                gradientColors[0] = newValue
+            }
+        }
+    }
+    
+    /// 渐变结束颜色（右侧）- 兼容旧代码
+    var gradientEndColor: UIColor {
+        get {
+            return gradientColors.last ?? UIColor.hex(0xFFB28A)
+        }
+        set {
+            if gradientColors.isEmpty {
+                gradientColors = [newValue]
+            } else {
+                gradientColors[gradientColors.count - 1] = newValue
+            }
         }
     }
     
@@ -89,14 +114,19 @@ class GradientButton: UIButton {
     // MARK: - Update
     
     private func updateGradientColors() {
-        // 防止颜色为 nil 导致崩溃
-        guard gradientStartColor != nil && gradientEndColor != nil else {
+        // 确保至少有一个颜色
+        guard !gradientColors.isEmpty else {
             return
         }
-        gradientLayer.colors = [
-            gradientStartColor.cgColor,
-            gradientEndColor.cgColor
-        ]
+        // 将颜色数组转换为 CGColor 数组
+        gradientLayer.colors = gradientColors.map { $0.cgColor }
+        // 设置渐变位置（均匀分布）
+        if gradientColors.count > 1 {
+            let locations = (0..<gradientColors.count).map { Double($0) / Double(gradientColors.count - 1) }
+            gradientLayer.locations = locations.map { NSNumber(value: $0) }
+        } else {
+            gradientLayer.locations = nil
+        }
     }
     
     // MARK: - Override
@@ -128,7 +158,7 @@ class GradientButton: UIButton {
         return button
     }
     
-    /// 便利构造方法（使用默认渐变颜色：绿色到蓝绿色）
+    /// 便利构造方法（使用默认渐变颜色：紫色到粉色到橙色）
     /// - Parameter title: 按钮标题
     /// - Returns: GradientButton实例
     static func button(title: String) -> GradientButton {

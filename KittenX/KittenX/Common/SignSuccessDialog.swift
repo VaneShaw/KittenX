@@ -58,11 +58,7 @@ class SignSuccessDialog: UIView {
     }()
     
     private lazy var okButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("sign_ok"),
-            startColor: UIColor.hex(0x0AEA6F),
-            endColor: UIColor.hex(0x1CB3C1)
-        )
+        let button = GradientButton.button(title: LocalString("sign_ok"))
         button.cornerRadius = 20
         button.buttonHeight = 44
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)
@@ -77,11 +73,7 @@ class SignSuccessDialog: UIView {
             return nil
         }
         
-        let button = GradientButton.button(
-            title: LocalString("watch_ads_for_more_coins"),
-            startColor: UIColor.hex(0x87FBFF),
-            endColor: UIColor.hex(0xE8FCC5)
-        )
+        let button = GradientButton.button(title: LocalString("watch_ads_for_more_coins"))
         button.cornerRadius = 20
         button.buttonHeight = 44
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)

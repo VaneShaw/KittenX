@@ -105,11 +105,7 @@ class VersionUpdateDialog: UIView {
     }()
     
     private lazy var updateButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("立即更新"),
-            startColor: UIColor.hex(0x0AEA6F),
-            endColor: UIColor.hex(0x1CB3C1)
-        )
+        let button = GradientButton.button(title: LocalString("立即更新"))
         button.cornerRadius = 25.0
         button.buttonHeight = 48.0
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)

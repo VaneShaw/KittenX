@@ -272,15 +272,18 @@ class RechargeViewController: BaseViewController {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 
-                // 渐变颜色：如果剩余次数为0则颜色#EAEDE4且不可点击，否则#87FBFF-#E8FCC5
+                // 渐变颜色：如果剩余次数为0则颜色#EAEDE4且不可点击，否则使用默认三色渐变
                 let isEnabled = leftCount > 0
-                let startColor = isEnabled ? UIColor.hex(0x87FBFF) : UIColor.hex(0xEAEDE4)
-                let endColor = isEnabled ? UIColor.hex(0xE8FCC5) : UIColor.hex(0xEAEDE4)
                 
                 // 分两行显示：第一行 "Watch ads and get coins"，第二行 "for free(3 times)"
                 let buttonTitle = String(format: LocalString("watch_ads_and_get_coins_for_free"), leftCount)
                 
-                let button = GradientButton.button(title: buttonTitle, startColor: startColor, endColor: endColor)
+                let button: GradientButton
+                if isEnabled {
+                    button = GradientButton.button(title: buttonTitle)
+                } else {
+                    button = GradientButton.button(title: buttonTitle, startColor: UIColor.hex(0xEAEDE4), endColor: UIColor.hex(0xEAEDE4))
+                }
                 button.cornerRadius = self.buyButton.cornerRadius
                 button.buttonHeight = 50
                 button.setTitleColor(UIColor.hex(0x333333), for: .normal)
@@ -319,11 +322,19 @@ class RechargeViewController: BaseViewController {
                 
                 // 更新按钮状态和样式
                 let isEnabled = leftCount > 0
-                let startColor = isEnabled ? UIColor.hex(0x87FBFF) : UIColor.hex(0xEAEDE4)
-                let endColor = isEnabled ? UIColor.hex(0xE8FCC5) : UIColor.hex(0xEAEDE4)
                 
-                button.gradientStartColor = startColor
-                button.gradientEndColor = endColor
+                if isEnabled {
+                    // 使用默认三色渐变
+                    button.gradientColors = [
+                        UIColor.hex(0x8809F4),
+                        UIColor.hex(0xEE22FD),
+                        UIColor.hex(0xFFB28A)
+                    ]
+                } else {
+                    // 禁用状态使用灰色
+                    button.gradientStartColor = UIColor.hex(0xEAEDE4)
+                    button.gradientEndColor = UIColor.hex(0xEAEDE4)
+                }
                 button.isEnabled = isEnabled
                 
                 // 更新标题显示剩余次数

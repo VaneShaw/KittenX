@@ -211,11 +211,7 @@ class UploadHistoryDialog: UIView {
     }()
     
     private lazy var uploadButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("上传"),
-            startColor: UIColor(red: 10/255.0, green: 234/255.0, blue: 111/255.0, alpha: 1.0),
-            endColor: UIColor(red: 28/255.0, green: 179/255.0, blue: 193/255.0, alpha: 1.0)
-        )
+        let button = GradientButton.button(title: LocalString("上传"))
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.cornerRadius = 12
@@ -225,11 +221,7 @@ class UploadHistoryDialog: UIView {
     }()
     
     private lazy var generateButton: GradientButton = {
-        let button = GradientButton.button(
-            title: LocalString("生成"),
-            startColor: UIColor(red: 133/255.0, green: 250/255.0, blue: 255/255.0, alpha: 1.0),
-            endColor: UIColor(red: 231/255.0, green: 252/255.0, blue: 196/255.0, alpha: 1.0)
-        )
+        let button = GradientButton.button(title: LocalString("生成"))
         button.setTitleColor(UIColor.hex(0x333333), for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.cornerRadius = 12
