@@ -51,17 +51,17 @@ class SignSuccessDialog: UIView {
     
     private lazy var rewardLabel: UILabel = {
         let label = UILabel()
-        label.textColor = UIColor.hex(0x0AE971)
-        label.font = UIFont.bold(22)
+        label.textColor = UIColor.hex(0xEB1FFD)
+        label.font = UIFont.bold(36)
         label.textAlignment = .center
         return label
     }()
     
     private lazy var okButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("sign_ok"))
-        button.cornerRadius = 20
-        button.buttonHeight = 44
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.bold(16)
         button.addTarget(self, action: #selector(okButtonTapped), for: .touchUpInside)
         return button
@@ -74,9 +74,9 @@ class SignSuccessDialog: UIView {
         }
         
         let button = GradientButton.button(title: LocalString("watch_ads_for_more_coins"))
-        button.cornerRadius = 20
-        button.buttonHeight = 44
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        button.setTitleColor(UIColor.hex(0x000033), for: .normal)
         button.titleLabel?.font = UIFont.regular(14)
         button.addTarget(self, action: #selector(watchAdButtonTapped), for: .touchUpInside)
         return button
@@ -219,7 +219,7 @@ class SignSuccessDialog: UIView {
             make.left.equalToSuperview().offset(16)
             make.right.equalToSuperview().offset(-16)
             make.top.equalTo(rewardLabel.snp.bottom).offset(16)
-            make.height.equalTo(44)
+            make.height.equalTo(50)
         }
         
         // 看广告按钮（只有签到成功时显示）
@@ -229,8 +229,19 @@ class SignSuccessDialog: UIView {
                 make.left.equalToSuperview().offset(16)
                 make.right.equalToSuperview().offset(-16)
                 make.top.equalTo(okButton.snp.bottom).offset(12)
-                make.height.equalTo(48)
+                make.height.equalTo(50)
             }
+            
+            // 移除渐变层，设置透明背景和边框
+            // 移除所有渐变层
+            watchAdButton.layer.sublayers?.forEach { layer in
+                if layer is CAGradientLayer {
+                    layer.removeFromSuperlayer()
+                }
+            }
+            watchAdButton.backgroundColor = .clear
+            watchAdButton.layer.borderWidth = 1
+            watchAdButton.layer.borderColor = UIColor.hex(0x333333).cgColor
         }
     }
     

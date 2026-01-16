@@ -49,10 +49,10 @@ class HostEnvironmentManager {
     private(set) var customBaseURL: String
     
     /// 生产环境URL
-    private static let productionURL = "https://appapi.bunnyx.ai"
+    private static let productionURL = "https://appapi.kittenx.ai"
     
     /// 测试环境URL
-    private static let testURL = "https://testappapi.bunnyx.ai"
+    private static let testURL = "https://testappapi.kittenx.ai"
     
     /// UserDefaults存储key
     private let kHostEnvironmentKey = "KXHostEnvironmentKey"

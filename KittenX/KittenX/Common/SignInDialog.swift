@@ -82,9 +82,26 @@ class SignInDialog: UIView {
     
     private lazy var daysContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = UIColor.rgba(0, 0, 0, 0.13)
-        view.layer.cornerRadius = 13
-        view.layer.masksToBounds = true
+        view.backgroundColor = .clear
+        view.clipsToBounds = true
+        return view
+    }()
+    
+    /// 天列表左侧渐变遮罩
+    private lazy var daysLeftGradientView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        view.clipsToBounds = true
+        return view
+    }()
+    
+    /// 天列表右侧渐变遮罩
+    private lazy var daysRightGradientView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        view.clipsToBounds = true
         return view
     }()
     
@@ -93,7 +110,7 @@ class SignInDialog: UIView {
         layout.scrollDirection = .horizontal
         layout.minimumInteritemSpacing = 6
         layout.minimumLineSpacing = 6
-        layout.sectionInset = UIEdgeInsets(top: 5, left: 5, bottom: 5, right: 5)
+        layout.sectionInset = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
         
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = .clear
@@ -116,9 +133,26 @@ class SignInDialog: UIView {
     
     private lazy var rewardsContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = UIColor.rgba(0, 0, 0, 0.13)
-        view.layer.cornerRadius = 13
-        view.layer.masksToBounds = true
+        view.backgroundColor = .clear
+        view.clipsToBounds = true
+        return view
+    }()
+    
+    /// 奖励列表左侧渐变遮罩
+    private lazy var rewardsLeftGradientView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        view.clipsToBounds = true
+        return view
+    }()
+    
+    /// 奖励列表右侧渐变遮罩
+    private lazy var rewardsRightGradientView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        view.clipsToBounds = true
         return view
     }()
     
@@ -127,7 +161,7 @@ class SignInDialog: UIView {
         layout.scrollDirection = .horizontal
         layout.minimumInteritemSpacing = 6
         layout.minimumLineSpacing = 6
-        layout.sectionInset = UIEdgeInsets(top: 5, left: 5, bottom: 5, right: 5)
+        layout.sectionInset = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
         
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = .clear
@@ -141,9 +175,9 @@ class SignInDialog: UIView {
     
     private lazy var signButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("sign_button"))
-        button.cornerRadius = 20
-        button.buttonHeight = 48
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        button.setTitleColor(UIColor.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.addTarget(self, action: #selector(signButtonTapped), for: .touchUpInside)
         return button
@@ -268,17 +302,16 @@ class SignInDialog: UIView {
         // 标题
         containerView.addSubview(titleLabel)
         titleLabel.snp.makeConstraints { make in
-            make.left.equalTo(sideStartGuide.snp.right)
-            make.right.equalTo(sideEndGuide.snp.left)
-            make.top.equalToSuperview().offset(100)
+            make.left.equalToSuperview().offset(28)
+            make.top.equalToSuperview().offset(40)
             make.height.equalTo(22)
         }
         
         // 副标题
         containerView.addSubview(subtitleLabel)
         subtitleLabel.snp.makeConstraints { make in
-            make.left.right.equalTo(titleLabel)
-            make.top.equalTo(titleLabel.snp.bottom).offset(11)
+            make.centerX.equalToSuperview()
+            make.top.equalTo(titleLabel.snp.bottom).offset(44)
             make.height.equalTo(15)
         }
         
@@ -287,8 +320,8 @@ class SignInDialog: UIView {
         daysContainerView.snp.makeConstraints { make in
             make.left.equalTo(sideStartGuide.snp.right)
             make.right.equalTo(sideEndGuide.snp.left)
-            make.top.equalTo(subtitleLabel.snp.bottom).offset(8)
-            make.height.equalTo(75)
+            make.top.equalTo(subtitleLabel.snp.bottom).offset(16)
+            make.height.equalTo(72)
         }
         
         // 天列表CollectionView
@@ -302,7 +335,7 @@ class SignInDialog: UIView {
         daysDescLabel.snp.makeConstraints { make in
             make.left.equalTo(sideStartGuide.snp.right)
             make.right.equalTo(sideEndGuide.snp.left)
-            make.top.equalTo(daysContainerView.snp.bottom).offset(10)
+            make.top.equalTo(daysContainerView.snp.bottom).offset(18)
             make.height.equalTo(36)
         }
         
@@ -311,8 +344,8 @@ class SignInDialog: UIView {
         rewardsContainerView.snp.makeConstraints { make in
             make.left.equalTo(sideStartGuide.snp.right)
             make.right.equalTo(sideEndGuide.snp.left)
-            make.top.equalTo(daysDescLabel.snp.bottom).offset(8)
-            make.height.equalTo(80)
+            make.top.equalTo(daysDescLabel.snp.bottom).offset(11)
+            make.height.equalTo(70)
         }
         
         // 奖励列表CollectionView
@@ -326,8 +359,8 @@ class SignInDialog: UIView {
         signButton.snp.makeConstraints { make in
             make.left.equalTo(sideStartGuide.snp.right)
             make.right.equalTo(sideEndGuide.snp.left)
-            make.top.equalTo(rewardsContainerView.snp.bottom).offset(16)
-            make.height.equalTo(48)
+            make.top.equalTo(rewardsContainerView.snp.bottom).offset(28)
+            make.height.equalTo(50)
         }
         
         // 背景底部占位视图
@@ -338,7 +371,7 @@ class SignInDialog: UIView {
             make.left.equalTo(sideStartGuide.snp.right)
             make.right.equalTo(sideEndGuide.snp.left)
             make.top.equalTo(signButton.snp.bottom)
-            make.height.equalTo(20)
+            make.height.equalTo(18)
             make.bottom.equalToSuperview()
         }
         
@@ -347,12 +380,85 @@ class SignInDialog: UIView {
             make.bottom.equalTo(spacerBottom.snp.bottom)
         }
         
-        // 外部关闭按钮
-        addSubview(closeButton)
+        // 关闭按钮 - 位于背景图的右上角
+        containerView.addSubview(closeButton)
         closeButton.snp.makeConstraints { make in
-            make.bottom.equalTo(containerView.snp.bottom).offset(60)
-            make.centerX.equalTo(containerView)
+            make.bottom.equalTo(backgroundImageView.snp.top)
+            make.right.equalTo(backgroundImageView.snp.right)
             make.width.height.equalTo(30)
+        }
+    }
+    
+    // MARK: - Gradient Masks
+    
+    /// 设置渐变遮罩
+    private func setupGradientMasks() {
+        setupGradientMask(for: daysLeftGradientView, isLeft: true)
+        setupGradientMask(for: daysRightGradientView, isLeft: false)
+        setupGradientMask(for: rewardsLeftGradientView, isLeft: true)
+        setupGradientMask(for: rewardsRightGradientView, isLeft: false)
+    }
+    
+    /// 为渐变视图设置渐变层
+    /// - Parameters:
+    ///   - view: 渐变视图
+    ///   - isLeft: 是否为左侧渐变
+    private func setupGradientMask(for view: UIView, isLeft: Bool) {
+        // 移除旧的渐变层
+        view.layer.sublayers?.forEach { layer in
+            if layer is CAGradientLayer {
+                layer.removeFromSuperlayer()
+            }
+        }
+        
+        let gradientLayer = CAGradientLayer()
+        let gradientColor = UIColor.hex(0xD1DEF2)
+        
+        if isLeft {
+            // 左侧渐变：从不透明到透明（从左到右）
+            gradientLayer.colors = [
+                gradientColor.cgColor,
+                gradientColor.withAlphaComponent(0).cgColor
+            ]
+            gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
+            gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        } else {
+            // 右侧渐变：从透明到不透明（从左到右）
+            gradientLayer.colors = [
+                gradientColor.withAlphaComponent(0).cgColor,
+                gradientColor.cgColor
+            ]
+            gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
+            gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        }
+        
+        gradientLayer.locations = [0.0, 1.0]
+        
+        // 使用name来标识渐变层，方便后续更新
+        gradientLayer.name = "gradientMask"
+        
+        view.layer.insertSublayer(gradientLayer, at: 0)
+        
+        // 立即设置frame（如果view已经有bounds）
+        if !view.bounds.isEmpty {
+            gradientLayer.frame = view.bounds
+        }
+    }
+    
+    
+    /// 更新渐变遮罩的frame
+    private func updateGradientMasks() {
+        updateGradientMaskFrame(for: daysLeftGradientView)
+        updateGradientMaskFrame(for: daysRightGradientView)
+        updateGradientMaskFrame(for: rewardsLeftGradientView)
+        updateGradientMaskFrame(for: rewardsRightGradientView)
+    }
+    
+    /// 更新单个渐变遮罩的frame
+    private func updateGradientMaskFrame(for view: UIView) {
+        guard !view.bounds.isEmpty else { return }
+        if let gradientLayer = view.layer.sublayers?.first(where: { $0.name == "gradientMask" }) as? CAGradientLayer {
+            gradientLayer.frame = view.bounds
         }
     }
     
@@ -521,45 +627,11 @@ extension SignInDialog: UICollectionViewDelegate {
 
 extension SignInDialog: UICollectionViewDelegateFlowLayout {
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        // 统一的宽度计算函数
-        let calculateCellWidth: (String, String) -> CGFloat = { coinText, bottomText in
-            let coinFont = UIFont.bold(18)
-            let bottomFont = UIFont.regular(11)
-            
-            let coinIconWidth: CGFloat = 16
-            let coinSpacing: CGFloat = 5
-            let coinSize = coinText.size(withAttributes: [.font: coinFont])
-            let coinTextWidth = coinIconWidth + coinSpacing + coinSize.width
-            
-            let bottomSize = bottomText.size(withAttributes: [.font: bottomFont])
-            let bottomTextWidth = bottomSize.width
-            
-            let contentWidth = max(coinTextWidth, bottomTextWidth)
-            let cellWidth = 6 * 2 + 8 * 2 + contentWidth
-            
-            return max(cellWidth, 70)
-        }
+        // cell宽度固定为66
+        let cellWidth: CGFloat = 66
         
-        var cellWidth: CGFloat = 0
-        var cellHeight: CGFloat = 0
-        
-        if collectionView == daysCollectionView {
-            let item = daysData[indexPath.item]
-            let coinText = item["coinText"] ?? "+0"
-            let dateText = item["dateText"] ?? ""
-            
-            cellWidth = calculateCellWidth(coinText, dateText)
-            cellHeight = 6 * 2 + 8 * 2 + 3 + 18 + 3 + 11 + 3
-        } else if collectionView == rewardsCollectionView {
-            let item = rewardsData[indexPath.item]
-            let coinText = item["coinText"] ?? "+0"
-            let daysText = item["daysText"] ?? ""
-            
-            cellWidth = calculateCellWidth(coinText, daysText)
-            cellHeight = 6 * 2 + 8 * 2 + 3 + 18 + 6 + 11
-        }
-        
-        cellHeight = max(cellHeight, 70)
+        // collection view高度为70，sectionInset上下为0，所以cell高度固定为70
+        let cellHeight: CGFloat = 70
         
         return CGSize(width: cellWidth, height: cellHeight)
     }

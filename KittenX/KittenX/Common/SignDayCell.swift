@@ -21,34 +21,51 @@ class SignDayCell: UICollectionViewCell {
         return view
     }()
     
+    private lazy var coinIconImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "icon_mine_coin_default")
+        imageView.contentMode = .scaleAspectFit
+        return imageView
+    }()
+    
     private lazy var coinLabel: UILabel = {
         let label = UILabel()
-        label.textColor = UIColor.hex(0x0AE971)
-        label.font = UIFont.bold(18)
+        label.textColor = UIColor.hex(0xEB1FFD)
+        label.font = UIFont.bold(14)
         label.textAlignment = .center
         return label
     }()
     
+    private lazy var dateLabelContainer: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.hex(0xA151EC)
+        view.layer.cornerRadius = 8
+        view.layer.maskedCorners = [.layerMinXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMinYCorner]
+        return view
+    }()
+    
     private lazy var dateLabel: UILabel = {
         let label = UILabel()
-        label.textColor = UIColor.hex(0x333333)
-        label.font = UIFont.regular(11)
+        label.textColor = .white
+        label.font = UIFont.regular(10)
         label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.5
+        label.numberOfLines = 1
         return label
     }()
     
     /// 渐变背景层
     private lazy var gradientLayer: CAGradientLayer = {
         let layer = CAGradientLayer()
-        layer.startPoint = CGPoint(x: 0, y: 0.5)
-        layer.endPoint = CGPoint(x: 1, y: 0.5)
+        layer.startPoint = CGPoint(x: 0.5, y: 0)
+        layer.endPoint = CGPoint(x: 0.5, y: 1)
         layer.cornerRadius = 10
         layer.colors = [
-            UIColor.hex(0x8809F4).cgColor,
-            UIColor.hex(0xEE22FD).cgColor,
-            UIColor.hex(0xFFB28A).cgColor
+            UIColor.hex(0xEA89DE).cgColor,
+            UIColor.hex(0xC2BEE6).cgColor
         ]
-        layer.locations = [0.0, 0.5, 1.0]
+        layer.locations = [0.0, 1.0]
         return layer
     }()
     
@@ -72,24 +89,42 @@ class SignDayCell: UICollectionViewCell {
         // 内层容器
         contentView.addSubview(containerView)
         containerView.snp.makeConstraints { make in
-            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 6, left: 6, bottom: 6, right: 6))
+            make.top.equalToSuperview().offset(6)
+            make.left.right.equalToSuperview()
+            make.height.equalTo(62)
         }
         
         // 创建渐变背景层
         containerView.layer.insertSublayer(gradientLayer, at: 0)
         
+        // 金币图标
+        containerView.addSubview(coinIconImageView)
+        coinIconImageView.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.centerY.equalToSuperview().offset(-8)
+            make.width.height.equalTo(22)
+        }
+        
         // 金币文本
         containerView.addSubview(coinLabel)
         coinLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalToSuperview().offset(8 + 3)
+            make.top.equalTo(coinIconImageView.snp.bottom).offset(4)
+        }
+        
+        // 日期文本容器 - 整个cell的右上角
+        contentView.addSubview(dateLabelContainer)
+        dateLabelContainer.snp.makeConstraints { make in
+            make.top.equalToSuperview()
+            make.right.equalToSuperview()
+            make.width.equalTo(44)
+            make.height.equalTo(16)
         }
         
         // 日期文本
-        containerView.addSubview(dateLabel)
+        dateLabelContainer.addSubview(dateLabel)
         dateLabel.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.top.equalTo(coinLabel.snp.bottom).offset(3)
+            make.edges.equalToSuperview()
         }
     }
     
@@ -105,6 +140,11 @@ class SignDayCell: UICollectionViewCell {
         // 确保containerView的圆角正确应用
         containerView.layer.cornerRadius = 10
         containerView.layer.masksToBounds = true
+        
+        // 更新dateLabelContainer的圆角（左上、左下、右上圆角8，右下不要圆角）
+        dateLabelContainer.layer.cornerRadius = 8
+        dateLabelContainer.layer.maskedCorners = [.layerMinXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMinYCorner]
+        dateLabelContainer.layer.masksToBounds = true
     }
     
     override func prepareForReuse() {
@@ -119,19 +159,7 @@ class SignDayCell: UICollectionViewCell {
     ///   - dateText: 日期文本（如：24/10）
     func configureWithCoinText(_ coinText: String, dateText: String) {
         // 更新金币文本
-        if let coinIcon = UIImage(named: "icon_mine_coin_default") {
-            let attachment = NSTextAttachment()
-            attachment.image = coinIcon
-            attachment.bounds = CGRect(x: 0, y: -2, width: 16, height: 16)
-            let iconString = NSAttributedString(attachment: attachment)
-            
-            let attributedText = NSMutableAttributedString()
-            attributedText.append(iconString)
-            attributedText.append(NSAttributedString(string: " \(coinText)"))
-            coinLabel.attributedText = attributedText
-        } else {
             coinLabel.text = coinText
-        }
         
         // 更新日期文本
         dateLabel.text = dateText
