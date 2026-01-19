@@ -38,8 +38,7 @@ private class HistoryItemCell: UICollectionViewCell {
         let imageView = UIImageView()
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
-        imageView.layer.cornerRadius = 10
-        imageView.layer.masksToBounds = true
+        // 圆角：左上20、左下12、右上12、右下20（在layoutSubviews中通过mask设置）
         return imageView
     }()
     
@@ -52,17 +51,103 @@ private class HistoryItemCell: UICollectionViewCell {
     
     lazy var selectedView: UIView = {
         let view = UIView()
-        view.layer.borderWidth = 2
-        view.layer.borderColor = UIColor(red: 0.0, green: 0.8, blue: 0.5, alpha: 1.0).cgColor
+        view.backgroundColor = .clear // 去掉背景色
+        view.layer.borderWidth = 0 // 去掉边框
+        view.layer.borderColor = UIColor.clear.cgColor // 设置为透明
         view.layer.cornerRadius = 10
         view.isHidden = true
         return view
     }()
     
+    /// 边框层（用于显示选中状态的边框）
+    private var borderLayer: CAShapeLayer?
+    
     var isSelectedState: Bool = false {
         didSet {
             selectedView.isHidden = !isSelectedState
+            // 选中状态时给 imageView 添加边框
+            if isSelectedState {
+                updateBorderLayer()
+            } else {
+                removeBorderLayer()
+            }
         }
+    }
+    
+    /// 更新边框层
+    private func updateBorderLayer() {
+        removeBorderLayer()
+        
+        let bounds = contentView.bounds
+        guard bounds.width > 0 && bounds.height > 0 else {
+            return
+        }
+        
+        let topLeft: CGFloat = 20
+        let topRight: CGFloat = 12
+        let bottomLeft: CGFloat = 12
+        let bottomRight: CGFloat = 20
+        let borderWidth: CGFloat = 2
+        
+        // 创建边框路径（向内缩进 borderWidth/2，确保边框完全可见）
+        let path = UIBezierPath()
+        let inset = borderWidth / 2
+        
+        // 从左上角开始，顺时针绘制
+        // 左上角圆角起点
+        path.move(to: CGPoint(x: topLeft, y: inset))
+        path.addLine(to: CGPoint(x: bounds.width - topRight, y: inset))
+        // 右上角圆角
+        path.addArc(withCenter: CGPoint(x: bounds.width - topRight, y: topRight), 
+                   radius: topRight - inset, 
+                   startAngle: -CGFloat.pi / 2, 
+                   endAngle: 0, 
+                   clockwise: true)
+        
+        // 右边（从右上角圆角结束点到右下角圆角起点）
+        path.addLine(to: CGPoint(x: bounds.width - inset, y: bounds.height - bottomRight))
+        // 右下角圆角
+        path.addArc(withCenter: CGPoint(x: bounds.width - bottomRight, y: bounds.height - bottomRight), 
+                   radius: bottomRight - inset, 
+                   startAngle: 0, 
+                   endAngle: CGFloat.pi / 2, 
+                   clockwise: true)
+        
+        // 底边（从右下角圆角结束点到左下角圆角起点）
+        path.addLine(to: CGPoint(x: bottomLeft, y: bounds.height - inset))
+        // 左下角圆角
+        path.addArc(withCenter: CGPoint(x: bottomLeft, y: bounds.height - bottomLeft), 
+                   radius: bottomLeft - inset, 
+                   startAngle: CGFloat.pi / 2, 
+                   endAngle: CGFloat.pi, 
+                   clockwise: true)
+        
+        // 左边（从左下角圆角结束点到左上角圆角起点）
+        path.addLine(to: CGPoint(x: inset, y: topLeft))
+        // 左上角圆角
+        path.addArc(withCenter: CGPoint(x: topLeft, y: topLeft), 
+                   radius: topLeft - inset, 
+                   startAngle: CGFloat.pi, 
+                   endAngle: -CGFloat.pi / 2, 
+                   clockwise: true)
+        
+        path.close()
+        
+        let borderLayer = CAShapeLayer()
+        borderLayer.frame = bounds // 设置 frame，确保边框层正确显示
+        borderLayer.path = path.cgPath
+        borderLayer.strokeColor = UIColor.hex(0xEE22FD).cgColor
+        borderLayer.fillColor = UIColor.clear.cgColor
+        borderLayer.lineWidth = borderWidth
+        // 将边框层添加到 contentView 上，而不是 imageView，避免被 mask 裁剪
+        contentView.layer.addSublayer(borderLayer)
+        self.borderLayer = borderLayer
+    }
+    
+    /// 移除边框层
+    private func removeBorderLayer() {
+        borderLayer?.removeFromSuperlayer()
+        borderLayer = nil
     }
     
     override init(frame: CGRect) {
@@ -75,6 +160,8 @@ private class HistoryItemCell: UICollectionViewCell {
     }
     
     private func setupUI() {
+        contentView.backgroundColor = .clear // 设置为透明
+        
         contentView.addSubview(imageView)
         imageView.snp.makeConstraints { make in
             make.edges.equalToSuperview()
@@ -83,10 +170,11 @@ private class HistoryItemCell: UICollectionViewCell {
         
         contentView.addSubview(deleteButton)
         deleteButton.snp.makeConstraints { make in
-            make.right.bottom.equalToSuperview()
-            make.width.equalTo(22)
-            make.height.equalTo(18)
+            make.right.top.equalToSuperview() // 移动到右上角
+            make.width.height.equalTo(12) // 改为12*12
         }
+        // 确保删除按钮在最上层，不被边框挡住
+        deleteButton.layer.zPosition = 1000
         
         contentView.addSubview(selectedView)
         selectedView.snp.makeConstraints { make in
@@ -94,29 +182,112 @@ private class HistoryItemCell: UICollectionViewCell {
         }
     }
     
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        
+        // 确保删除按钮在最上层，不被边框挡住
+        contentView.bringSubviewToFront(deleteButton)
+        
+        // 设置圆角：左上20、左下12、右上12、右下20
+        let bounds = imageView.bounds
+        if bounds.width > 0 && bounds.height > 0 {
+            let topLeft: CGFloat = 20
+            let topRight: CGFloat = 12
+            let bottomLeft: CGFloat = 12
+            let bottomRight: CGFloat = 20
+            
+            // 使用 UIBezierPath 绘制带不同圆角的路径
+            let path = UIBezierPath()
+            
+            // 从左上角开始，顺时针绘制
+            // 左上角圆角
+            path.move(to: CGPoint(x: topLeft, y: 0))
+            path.addLine(to: CGPoint(x: bounds.width - topRight, y: 0))
+            // 右上角圆角
+            path.addArc(withCenter: CGPoint(x: bounds.width - topRight, y: topRight), 
+                       radius: topRight, 
+                       startAngle: -CGFloat.pi / 2, 
+                       endAngle: 0, 
+                       clockwise: true)
+            
+            // 右边
+            path.addLine(to: CGPoint(x: bounds.width, y: bounds.height - bottomRight))
+            // 右下角圆角
+            path.addArc(withCenter: CGPoint(x: bounds.width - bottomRight, y: bounds.height - bottomRight), 
+                       radius: bottomRight, 
+                       startAngle: 0, 
+                       endAngle: CGFloat.pi / 2, 
+                       clockwise: true)
+            
+            // 底边
+            path.addLine(to: CGPoint(x: bottomLeft, y: bounds.height))
+            // 左下角圆角
+            path.addArc(withCenter: CGPoint(x: bottomLeft, y: bounds.height - bottomLeft), 
+                       radius: bottomLeft, 
+                       startAngle: CGFloat.pi / 2, 
+                       endAngle: CGFloat.pi, 
+                       clockwise: true)
+            
+            // 左边
+            path.addLine(to: CGPoint(x: 0, y: topLeft))
+            // 左上角圆角
+            path.addArc(withCenter: CGPoint(x: topLeft, y: topLeft), 
+                       radius: topLeft, 
+                       startAngle: CGFloat.pi, 
+                       endAngle: -CGFloat.pi / 2, 
+                       clockwise: true)
+            
+            path.close()
+            
+            // 创建或更新mask layer
+            let maskLayer: CAShapeLayer
+            if let existingMask = imageView.layer.mask as? CAShapeLayer {
+                maskLayer = existingMask
+            } else {
+                maskLayer = CAShapeLayer()
+                imageView.layer.mask = maskLayer
+            }
+            
+            // 确保 mask 的 frame 正确
+            maskLayer.frame = bounds
+            maskLayer.path = path.cgPath
+            
+            // 如果选中状态，更新边框层
+            if isSelectedState {
+                updateBorderLayer()
+            }
+        }
+    }
+    
     func configure(with historyItem: UploadHistoryItem) {
         guard let imageUri = historyItem.imageUri as String?, !imageUri.isEmpty else {
             imageView.image = UIImage(systemName: "photo")
+            setNeedsLayout()
             return
         }
         
         // 优先使用AWS URL显示图片（如果本地文件不存在）
         // 1. 如果是HTTP/HTTPS URL，直接使用
         if imageUri.hasPrefix("http://") || imageUri.hasPrefix("https://") {
-            imageView.sd_setImage(with: URL(string: imageUri), placeholderImage: UIImage(systemName: "photo"))
+            imageView.sd_setImage(with: URL(string: imageUri), placeholderImage: UIImage(systemName: "photo")) { [weak self] _, _, _, _ in
+                self?.setNeedsLayout()
+            }
             return
         }
         
         // 2. 尝试加载本地路径
         if let localImage = UIImage(contentsOfFile: imageUri) {
             imageView.image = localImage
+            setNeedsLayout()
             return
         }
         
         // 3. 本地文件不存在，尝试使用AWS路径
         if let awsFullPath = historyItem.awsFullPath as String?, !awsFullPath.isEmpty {
             if awsFullPath.hasPrefix("http://") || awsFullPath.hasPrefix("https://") {
-                imageView.sd_setImage(with: URL(string: awsFullPath), placeholderImage: UIImage(systemName: "photo"))
+                imageView.sd_setImage(with: URL(string: awsFullPath), placeholderImage: UIImage(systemName: "photo")) { [weak self] _, _, _, _ in
+                    self?.setNeedsLayout()
+                }
                 return
             }
         }
@@ -124,13 +295,16 @@ private class HistoryItemCell: UICollectionViewCell {
         // 4. 如果awsFullPath也不可用，尝试使用awsRelativePath
         if let awsRelativePath = historyItem.awsRelativePath as String?, !awsRelativePath.isEmpty {
             if awsRelativePath.hasPrefix("http://") || awsRelativePath.hasPrefix("https://") {
-                imageView.sd_setImage(with: URL(string: awsRelativePath), placeholderImage: UIImage(systemName: "photo"))
+                imageView.sd_setImage(with: URL(string: awsRelativePath), placeholderImage: UIImage(systemName: "photo")) { [weak self] _, _, _, _ in
+                    self?.setNeedsLayout()
+                }
                 return
             }
         }
         
         // 5. 所有方式都失败，显示占位图
         imageView.image = UIImage(systemName: "photo")
+        setNeedsLayout()
     }
     
     func setSelectedState(_ selected: Bool) {
@@ -151,7 +325,7 @@ private class AddNewCell: UICollectionViewCell {
     }
     
     private func setupUI() {
-        contentView.backgroundColor = UIColor(white: 0.2, alpha: 1.0)
+        contentView.backgroundColor = .clear // 去掉背景色
         contentView.layer.cornerRadius = 10
         contentView.layer.masksToBounds = true
         
@@ -178,11 +352,27 @@ class UploadHistoryDialog: UIView {
         return view
     }()
     
+    private var gradientLayer: CAGradientLayer?
+    
     private lazy var dialogView: UIView = {
         let view = UIView()
-        view.backgroundColor = UIColor.hex(0x00191A)
         view.layer.cornerRadius = 20
         view.layer.masksToBounds = true
+        
+        // 渐变背景：从上到下#2B1E69、#111225
+        let gradientLayer = CAGradientLayer()
+        gradientLayer.colors = [
+            UIColor.hex(0x2B1E69).cgColor,
+            UIColor.hex(0x111225).cgColor
+        ]
+        gradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
+        gradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
+        gradientLayer.cornerRadius = 20
+        view.layer.insertSublayer(gradientLayer, at: 0)
+        
+        // 保存gradientLayer引用，以便在layoutSubviews中更新frame
+        self.gradientLayer = gradientLayer
+        
         return view
     }()
     
@@ -212,20 +402,22 @@ class UploadHistoryDialog: UIView {
     
     private lazy var uploadButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("上传"))
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
-        button.cornerRadius = 12
-        button.buttonHeight = 48
+        button.cornerRadius = 25
+        button.buttonHeight = 50
         button.addTarget(self, action: #selector(uploadButtonTapped(_:)), for: .touchUpInside)
         return button
     }()
     
-    private lazy var generateButton: GradientButton = {
-        let button = GradientButton.button(title: LocalString("生成"))
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+    private lazy var generateButton: UIButton = {
+        let button = UIButton(type: .custom)
+        button.setTitle(LocalString("生成"), for: .normal)
+        button.setTitleColor(.black, for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
-        button.cornerRadius = 12
-        button.buttonHeight = 48
+        button.backgroundColor = .white
+        button.layer.cornerRadius = 25
+        button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(generateButtonTapped(_:)), for: .touchUpInside)
         return button
     }()
@@ -287,6 +479,17 @@ class UploadHistoryDialog: UIView {
         return window
     }
     
+    // MARK: - Layout
+    
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        
+        // 更新渐变层的frame
+        if let gradientLayer = gradientLayer {
+            gradientLayer.frame = dialogView.bounds
+        }
+    }
+    
     // MARK: - Setup
     
     private func setupUI() {
@@ -322,7 +525,7 @@ class UploadHistoryDialog: UIView {
         closeButton.snp.makeConstraints { make in
             make.right.equalToSuperview().offset(-20)
             make.centerY.equalToSuperview()
-            make.width.height.equalTo(23)
+            make.width.height.equalTo(23) // 改为23*23
         }
         
         dialogView.addSubview(collectionView)
@@ -336,14 +539,14 @@ class UploadHistoryDialog: UIView {
         uploadButton.snp.makeConstraints { make in
             make.top.equalTo(collectionView.snp.bottom).offset(20)
             make.left.right.equalToSuperview().inset(20)
-            make.height.equalTo(48)
+            make.height.equalTo(50)
         }
         
         dialogView.addSubview(generateButton)
         generateButton.snp.makeConstraints { make in
             make.top.equalTo(uploadButton.snp.bottom).offset(12)
             make.left.right.equalToSuperview().inset(20)
-            make.height.equalTo(48)
+            make.height.equalTo(50)
             make.bottom.equalToSuperview().offset(-20)
         }
         

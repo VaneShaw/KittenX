@@ -8,6 +8,7 @@
 import UIKit
 import SnapKit
 import SDWebImage
+import ObjectiveC
 
 /// 上传中页面
 /// 显示上传进度，处理图片上传和生成任务提交
@@ -82,11 +83,27 @@ class UploadingViewController: BaseViewController {
     /// 进度条
     private lazy var progressView: UIProgressView = {
         let progressView = UIProgressView(progressViewStyle: .default)
-        progressView.progressTintColor = UIColor(red: 0.0, green: 0.8, blue: 0.5, alpha: 1.0)
+        progressView.progressTintColor = .clear // 设置为透明，使用渐变层显示
         progressView.trackTintColor = UIColor(white: 0.3, alpha: 1.0)
-        progressView.layer.cornerRadius = 4 // 高度8dp，圆角4dp
+        progressView.layer.cornerRadius = 2 // 高度4，圆角2
         progressView.layer.masksToBounds = true
         progressView.progress = 0.0
+        
+        // 创建渐变层
+        let gradientLayer = CAGradientLayer()
+        gradientLayer.colors = [
+            UIColor.hex(0xAF83F3).cgColor,
+            UIColor.hex(0xEA30E4).cgColor
+        ]
+        gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
+        gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        gradientLayer.cornerRadius = 2
+        // 插入到第1层（在背景色之上），确保背景色能显示
+        progressView.layer.insertSublayer(gradientLayer, at: 1)
+        
+        // 保存渐变层引用
+        self.progressGradientLayer = gradientLayer
+        
         return progressView
     }()
     
@@ -106,10 +123,41 @@ class UploadingViewController: BaseViewController {
         let button = GradientButton.button(title: LocalString("开通会员加速生成"))
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16) // 16sp
-        button.cornerRadius = CornerRadius.radius12
-        button.buttonHeight = 48
+        button.cornerRadius = 25 // 圆角25
+        button.buttonHeight = 50 // 高度50
+        // 设置渐变颜色：#8809F4 -> #EE22FD -> #FFB28A
+        button.gradientColors = [
+            UIColor.hex(0x8809F4),
+            UIColor.hex(0xEE22FD),
+            UIColor.hex(0xFFB28A)
+        ]
         button.addTarget(self, action: #selector(vipButtonTapped(_:)), for: .touchUpInside)
         return button
+    }()
+    
+    /// 移到后台按钮的背景view（用于显示渐变边框效果）
+    private lazy var backgroundButtonBorderView: UIView = {
+        let view = UIView()
+        view.layer.cornerRadius = 26 // 比按钮大1，圆角也要大1
+        view.layer.masksToBounds = true
+        
+        // 设置渐变背景
+        let gradientLayer = CAGradientLayer()
+        gradientLayer.colors = [
+            UIColor.hex(0x8809F4).cgColor,
+            UIColor.hex(0xEE22FD).cgColor,
+            UIColor.hex(0xFFB28A).cgColor
+        ]
+        gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
+        gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        gradientLayer.locations = [0.0, 0.5, 1.0]
+        gradientLayer.cornerRadius = 26
+        view.layer.insertSublayer(gradientLayer, at: 0)
+        
+        // 保存gradientLayer引用以便在layoutSubviews中更新frame
+        objc_setAssociatedObject(view, &AssociatedKeys.gradientLayer, gradientLayer, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        
+        return view
     }()
     
     /// 移到后台按钮
@@ -118,15 +166,21 @@ class UploadingViewController: BaseViewController {
         button.setTitle(LocalString("列入后台"), for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16) // 16sp
-        button.backgroundColor = UIColor.hex(0x0F2A29) // color_0F2A29
-        button.layer.cornerRadius = CornerRadius.radius12
+        button.backgroundColor = .black // 背景色黑色
+        button.layer.cornerRadius = 25 // 圆角25
         button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(backgroundButtonTapped(_:)), for: .touchUpInside)
         return button
     }()
     
-    /// 虚线边框层
-    private var dashedBorderLayer: CAShapeLayer?
+    // 用于存储gradientLayer的关联key
+    private struct AssociatedKeys {
+        static var gradientLayer = "gradientLayer"
+        static var progressGradientLayer = "progressGradientLayer"
+    }
+    
+    /// 进度条渐变层
+    private var progressGradientLayer: CAGradientLayer?
     
     // MARK: - Polling Related
     
@@ -214,20 +268,48 @@ class UploadingViewController: BaseViewController {
         }
     }
     
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        bringBackButtonToFront()
-    }
-    
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         
-        // 更新虚线边框路径（strokeDashSize 1dp）
-        if let dashedBorderLayer = self.dashedBorderLayer, let backgroundButton = self.backgroundButton.superview {
-            dashedBorderLayer.frame = self.backgroundButton.bounds
-            let path = UIBezierPath(roundedRect: self.backgroundButton.bounds, cornerRadius: CornerRadius.radius12)
-            dashedBorderLayer.path = path.cgPath
+        // 更新退到后台按钮背景view的渐变层frame
+        if let gradientLayer = objc_getAssociatedObject(backgroundButtonBorderView, &AssociatedKeys.gradientLayer) as? CAGradientLayer {
+            gradientLayer.frame = backgroundButtonBorderView.bounds
         }
+        
+        // 更新进度条渐变层的frame
+        updateProgressGradientLayer()
+    }
+    
+    /// 更新进度条渐变层的frame
+    private func updateProgressGradientLayer() {
+        guard let gradientLayer = progressGradientLayer else {
+            return
+        }
+        
+        let bounds = progressView.bounds
+        let progress = CGFloat(progressView.progress)
+        
+        // 计算进度部分的rect（根据进度值计算宽度）
+        // UIProgressView 内部有 padding，通常左右各 2pt
+        let padding: CGFloat = 2
+        let trackWidth = bounds.width - padding * 2
+        let progressWidth = trackWidth * progress
+        
+        let progressRect = CGRect(
+            x: padding,
+            y: 0,
+            width: progressWidth,
+            height: bounds.height
+        )
+        
+        // 渐变层只覆盖进度部分
+        gradientLayer.frame = progressRect
+        gradientLayer.cornerRadius = 2
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        bringBackButtonToFront()
     }
     
     override func viewWillDisappear(_ animated: Bool) {
@@ -277,7 +359,7 @@ class UploadingViewController: BaseViewController {
         imagesContainer.snp.makeConstraints { make in
             make.top.equalToSuperview().offset(40) // paddingTop 40dp
             make.left.right.equalToSuperview().inset(UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)) // paddingHorizontal 20dp
-            make.height.equalTo(220) // 模板图片高度220dp
+            make.height.greaterThanOrEqualTo(260) // 至少260dp高度（右边图片高度）
         }
         
         // 上传的图片（左侧，100x100dp，marginStart 15dp，marginEnd 5dp，背景bg_image_rounded）
@@ -317,54 +399,41 @@ class UploadingViewController: BaseViewController {
             make.edges.equalToSuperview()
         }
         
-        // 动态设置图片尺寸（setupDynamicImageSizes）
-        let uploadedImageSize = getUploadedImageSize()
-        let templateImageSize = getTemplateImageSize()
-        let templateWidth = templateImageSize[0]
-        let templateHeight = templateImageSize[1]
-        
+        // 左边图片：底部对齐，左边与父视图对齐，固定尺寸116*116
         uploadedImageContainer.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(15) // marginStart 15dp
-            make.centerY.equalToSuperview()
-            make.width.height.equalTo(uploadedImageSize)
+            make.left.equalToSuperview() // 左边与父视图对齐
+            make.bottom.equalToSuperview() // 底部对齐
+            make.width.height.equalTo(116) // 固定尺寸116*116
         }
         
+        // 箭头图标：放到左边图片的上方，x轴对齐（centerX与左边图片的centerX对齐）
         arrowImageView.snp.makeConstraints { make in
-            make.left.equalTo(uploadedImageContainer.snp.right).offset(5) // marginEnd 5dp（上传图片的marginEnd）
-            make.centerY.equalToSuperview()
+            make.centerX.equalTo(uploadedImageContainer.snp.centerX) // x轴对齐（与左边图片中心X轴对齐）
+            make.bottom.equalTo(uploadedImageContainer.snp.top) // 放在左边图片的上方（底部对齐到左边图片的顶部）
             make.width.height.equalTo(75) // 75x75dp
         }
         
+        // 右边图片：固定尺寸205*260，底部对齐，右边无间距
         templateImageContainer.snp.makeConstraints { make in
-            make.left.equalTo(arrowImageView.snp.right).offset(5) // marginStart 5dp（模板图片的marginStart）
-            make.right.equalToSuperview().offset(-15) // marginEnd 15dp
-            make.centerY.equalToSuperview()
-            make.width.equalTo(templateWidth)
-            make.height.equalTo(templateHeight)
+            make.right.equalToSuperview() // 右边无间距
+            make.bottom.equalToSuperview() // 底部对齐
+            make.width.equalTo(205) // 固定宽度205
+            make.height.equalTo(260) // 固定高度260
         }
         
         // 设置图片内容
         setupImages()
         
-        // 渐变进度条（GradientProgressView，90x20dp，marginTop 80dp，居中）
-        contentView.addSubview(progressStepsContainer)
+        // 进度步骤容器已隐藏（去掉闪烁的进度提示）
+        progressStepsContainer.isHidden = true
         
-        progressStepsContainer.snp.makeConstraints { make in
-            make.top.equalTo(imagesContainer.snp.bottom).offset(80) // marginTop 80dp
-            make.centerX.equalToSuperview()
-            make.width.equalTo(90) // 90dp
-            make.height.equalTo(20) // 20dp
-        }
-        
-        setupProgressSteps()
-        
-        // 进度条（CustomProgressBar，高度8dp，marginHorizontal 50dp，marginTop 24dp）
+        // 进度条（CustomProgressBar，高度4dp，marginHorizontal 50dp，marginTop 80dp）
         contentView.addSubview(progressView)
         
         progressView.snp.makeConstraints { make in
-            make.top.equalTo(progressStepsContainer.snp.bottom).offset(24) // marginTop 24dp
+            make.top.equalTo(imagesContainer.snp.bottom).offset(80) // marginTop 80dp（原来是从progressStepsContainer底部+24）
             make.left.right.equalToSuperview().inset(UIEdgeInsets(top: 0, left: 50, bottom: 0, right: 50)) // marginHorizontal 50dp
-            make.height.equalTo(8) // 8dp
+            make.height.equalTo(4) // 高度4
         }
         
         // 队列信息标签（文字12sp，颜色#999999，marginTop 16dp，居中）
@@ -395,17 +464,6 @@ class UploadingViewController: BaseViewController {
             make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-20) // marginBottom 20dp
         }
         
-        // 虚线边框（strokeColor #1AB8B9，strokeDashSize 1dp）
-        // 使用CAShapeLayer实现虚线边框
-        let dashedBorder = CAShapeLayer()
-        dashedBorder.strokeColor = UIColor.hex(0x1AB8B9).cgColor // uploading_button_border
-        dashedBorder.fillColor = UIColor.clear.cgColor
-        dashedBorder.lineWidth = 1 // strokeDashSize 1dp
-        dashedBorder.lineDashPattern = [2, 2] // 虚线样式
-        dashedBorder.cornerRadius = CornerRadius.radius12
-        backgroundButton.layer.addSublayer(dashedBorder)
-        self.dashedBorderLayer = dashedBorder
-        
         // 根据用户VIP状态显示/隐藏VIP按钮
         let isVip = UserInfoManager.shared.isVip()
         vipButton.isHidden = isVip
@@ -414,15 +472,24 @@ class UploadingViewController: BaseViewController {
         vipButton.snp.makeConstraints { make in
             make.top.equalToSuperview()
             make.left.right.equalToSuperview()
-            make.height.equalTo(48)
+            make.height.equalTo(50) // 高度50
         }
         
-        buttonsContainer.addSubview(backgroundButton)
-        backgroundButton.snp.makeConstraints { make in
+        // 退到后台按钮的背景view（渐变边框效果）
+        buttonsContainer.addSubview(backgroundButtonBorderView)
+        backgroundButtonBorderView.snp.makeConstraints { make in
             make.top.equalTo(vipButton.snp.bottom).offset(12) // marginTop 12dp
             make.left.right.equalToSuperview()
-            make.height.equalTo(48)
+            make.height.equalTo(52) // 比按钮高2（上下各多1）
             make.bottom.equalToSuperview()
+        }
+        
+        // 退到后台按钮（覆盖在背景view上）
+        backgroundButtonBorderView.addSubview(backgroundButton)
+        backgroundButton.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.left.right.equalToSuperview().inset(1) // 左右各缩进1
+            make.height.equalTo(50) // 高度50
         }
     }
     
@@ -642,8 +709,7 @@ class UploadingViewController: BaseViewController {
         pollingFailCount = 0
         KittenXLog("开始轮询，createIds: \(createIds)")
         
-        // 启动进度点循环闪动动画
-        startProgressStepsAnimation()
+        // 不再启动进度点循环闪动动画（已去掉闪烁的进度提示）
         
         // 立即执行一次
         requestCreateStatus()
@@ -749,7 +815,8 @@ class UploadingViewController: BaseViewController {
         // 更新进度条
         progressView.progress = Float(progress)
         
-        // 进度点不再根据进度更新，而是循环闪动（动画在startPolling时已启动）
+        // 更新进度条渐变层的frame
+        updateProgressGradientLayer()
         
         // 根据状态更新UI
         if status == 1 {
@@ -767,13 +834,9 @@ class UploadingViewController: BaseViewController {
             // 完成
             queueInfoLabel.isHidden = true
             progressView.progress = 1.0
-            // 停止动画，所有点显示为完成状态
-            stopProgressStepsAnimation()
-            for stepView in progressStepViews {
-                stepView.backgroundColor = UIColor(red: 0.0, green: 0.5, blue: 1.0, alpha: 1.0)
-                stepView.layer.borderColor = UIColor(red: 0.0, green: 0.5, blue: 1.0, alpha: 1.0).cgColor
-                stepView.alpha = 1.0
-            }
+            // 更新进度条渐变层的frame
+            updateProgressGradientLayer()
+            // 不再更新进度步骤（已去掉闪烁的进度提示）
             stopPolling()
             
             // 处理完成后的逻辑

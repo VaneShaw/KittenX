@@ -131,15 +131,15 @@ class MaterialCollectionViewCell: UICollectionViewCell {
         vipIconView.snp.makeConstraints { make in
             make.top.equalToSuperview().offset(8)
             make.right.equalToSuperview().offset(-8)
-            make.width.equalTo(27)
-            make.height.equalTo(20)
+            make.width.equalTo(48)
+            make.height.equalTo(17)
         }
         
         // 点赞容器
         containerView.addSubview(likeContainerView)
         likeContainerView.snp.makeConstraints { make in
-            make.right.equalToSuperview().offset(-10)
-            make.bottom.equalToSuperview().offset(-10)
+            make.left.equalToSuperview().offset(6)
+            make.top.equalToSuperview().offset(6)
         }
         
         // 点赞图标

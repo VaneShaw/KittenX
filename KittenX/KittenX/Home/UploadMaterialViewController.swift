@@ -45,32 +45,56 @@ class UploadMaterialViewController: BaseViewController {
         return view
     }()
     
-    /// 顶部图标（icon_photo_right，202x173dp）
-    lazy var topIconView: UIImageView = {
+    /// 示例图片（icon_photo_example，350x160）
+    lazy var exampleImageView: UIImageView = {
         let imageView = UIImageView()
-        imageView.image = UIImage(named: "icon_photo_right")
+        imageView.image = UIImage(named: "icon_photo_example")
         imageView.contentMode = .scaleAspectFit
         return imageView
     }()
     
-    /// 描述文字（photo_upload_description）
-    lazy var descriptionLabel: UILabel = {
+    /// 描述文字容器（包含图标和文字）
+    lazy var descriptionContainerView: UIView = {
+        let view = UIView()
+        return view
+    }()
+    
+    /// 第一句话的图标（icon_photo_star，11x11）
+    lazy var firstIconImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "icon_photo_star")
+        imageView.contentMode = .scaleAspectFit
+        return imageView
+    }()
+    
+    /// 第一句话标签
+    lazy var firstLabel: UILabel = {
         let label = UILabel()
-        label.text = LocalString("使用一张单人照片\n使用一张正面且清晰的照片")
+        label.text = LocalString("使用一张单人照片")
         label.textColor = .white
         label.font = UIFont.regular(17)
-        label.textAlignment = .center
-        label.numberOfLines = 0
+        label.textAlignment = .left
         return label
     }()
     
-    /// 中间图片（icon_photo_error）
-    lazy var centerImageView: UIImageView = {
+    /// 第二句话的图标（icon_photo_star，11x11）
+    lazy var secondIconImageView: UIImageView = {
         let imageView = UIImageView()
-        imageView.image = UIImage(named: "icon_photo_error")
+        imageView.image = UIImage(named: "icon_photo_star")
         imageView.contentMode = .scaleAspectFit
         return imageView
     }()
+    
+    /// 第二句话标签
+    lazy var secondLabel: UILabel = {
+        let label = UILabel()
+        label.text = LocalString("使用一张正面且清晰的照片")
+        label.textColor = .white
+        label.font = UIFont.regular(17)
+        label.textAlignment = .left
+        return label
+    }()
+    
     
     /// 占位View（用于撑开空间，layout_weight=1）
     lazy var spacerView: UIView = {
@@ -110,7 +134,7 @@ class UploadMaterialViewController: BaseViewController {
     /// 上传按钮（渐变背景#0AEA6F到#1CB3C1，包含图标icon_photo_upload）
     lazy var uploadButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("上传"))
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.cornerRadius = CornerRadius.radius12
         button.buttonHeight = 48
@@ -192,45 +216,77 @@ class UploadMaterialViewController: BaseViewController {
             make.width.equalTo(scrollView)
         }
         
-        // 顶部图标（icon_photo_right，202x173dp，marginTop 20dp，marginBottom 16dp）
-        contentView.addSubview(topIconView)
-        topIconView.snp.makeConstraints { make in
-            make.top.equalTo(contentView).offset(SafeArea.statusBarHeight + SafeArea.navigationBarHeight + Margin.margin20)
-            make.centerX.equalTo(contentView)
-            make.width.equalTo(202)
-            make.height.equalTo(173)
-        }
-        
-        // 描述文字（photo_upload_description，居中，marginBottom 32dp，17sp，白色）
-        contentView.addSubview(descriptionLabel)
-        descriptionLabel.snp.makeConstraints { make in
-            make.top.equalTo(topIconView.snp.bottom).offset(16)
+        // 描述文字容器（包含图标和文字，在头像切图上方）
+        contentView.addSubview(descriptionContainerView)
+        descriptionContainerView.snp.makeConstraints { make in
+            make.top.equalTo(contentView).offset(SafeArea.statusBarHeight + SafeArea.navigationBarHeight + 70)
             make.left.right.equalTo(contentView).inset(24)
             make.centerX.equalTo(contentView)
         }
         
-        // 中间图片（icon_photo_error，居中，marginBottom 32dp）
-        contentView.addSubview(centerImageView)
-        centerImageView.snp.makeConstraints { make in
-            make.top.equalTo(descriptionLabel.snp.bottom).offset(32)
-            make.centerX.equalTo(contentView)
-            make.width.equalTo(375)
-            make.height.equalTo(66)
+        // 第一句话的图标（icon_photo_star，11x11）
+        descriptionContainerView.addSubview(firstIconImageView)
+        firstIconImageView.snp.makeConstraints { make in
+            make.left.equalToSuperview()
+            make.top.equalToSuperview()
+            make.width.height.equalTo(11)
         }
         
-        // 占位View（layout_weight=1，用于撑开空间，让底部内容靠下）
+        // 第一句话标签（在图标右侧）
+        descriptionContainerView.addSubview(firstLabel)
+        firstLabel.snp.makeConstraints { make in
+            make.left.equalTo(firstIconImageView.snp.right).offset(8) // 图标和文字间距8
+            make.right.equalToSuperview()
+            make.centerY.equalTo(firstIconImageView)
+        }
+        
+        // 第二句话的图标（icon_photo_star，11x11）
+        descriptionContainerView.addSubview(secondIconImageView)
+        secondIconImageView.snp.makeConstraints { make in
+            make.left.equalToSuperview() // 与第一句话的图标水平对齐
+            make.top.equalTo(firstLabel.snp.bottom).offset(8) // 两句话之间的间距
+            make.width.height.equalTo(11)
+            make.bottom.equalToSuperview()
+        }
+        
+        // 第二句话标签（在图标右侧）
+        descriptionContainerView.addSubview(secondLabel)
+        secondLabel.snp.makeConstraints { make in
+            make.left.equalTo(secondIconImageView.snp.right).offset(8) // 图标和文字间距8
+            make.right.equalToSuperview()
+            make.centerY.equalTo(secondIconImageView)
+        }
+        
+        // 示例图片（icon_photo_example，350x160，顶部距离文字20）
+        contentView.addSubview(exampleImageView)
+        exampleImageView.snp.makeConstraints { make in
+            make.top.equalTo(descriptionContainerView.snp.bottom).offset(20)
+            make.centerX.equalTo(contentView)
+            make.width.equalTo(350)
+            make.height.equalTo(160)
+        }
+        
+        // 上传按钮（高度48dp，圆角12dp，渐变背景#0AEA6F到#1CB3C1，底部距离页面底部50，包含图标icon_photo_upload）
+        view.addSubview(uploadButton)
+        uploadButton.snp.makeConstraints { make in
+            make.left.right.equalToSuperview().inset(24)
+            make.height.equalTo(48)
+            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-50)
+        }
+        
+        // 免责声明卡片（ShapeLinearLayout，padding 16dp，圆角12dp，背景色#0DFFFFFF，在上传按钮上方，间距32）
+        view.addSubview(disclaimerCardView)
+        disclaimerCardView.snp.makeConstraints { make in
+            make.left.right.equalToSuperview().inset(24)
+            make.bottom.equalTo(uploadButton.snp.top).offset(-32)
+        }
+        
+        // 占位View（用于撑开空间，让底部内容靠下）
         contentView.addSubview(spacerView)
         spacerView.snp.makeConstraints { make in
-            make.top.equalTo(centerImageView.snp.bottom).offset(32)
+            make.top.equalTo(exampleImageView.snp.bottom).offset(32)
             make.left.right.equalTo(contentView)
             make.height.greaterThanOrEqualTo(1) // 最小高度1，用于撑开空间
-        }
-        
-        // 免责声明卡片（ShapeLinearLayout，padding 16dp，圆角12dp，背景色#0DFFFFFF，marginBottom 32dp）
-        contentView.addSubview(disclaimerCardView)
-        disclaimerCardView.snp.makeConstraints { make in
-            make.top.equalTo(spacerView.snp.bottom)
-            make.left.right.equalTo(contentView).inset(24)
         }
         
         // 免责声明标题（居中，marginBottom 8dp，17sp，白色）
@@ -249,14 +305,15 @@ class UploadMaterialViewController: BaseViewController {
             make.bottom.equalTo(disclaimerCardView).offset(-16)
         }
         
-        // 上传按钮（高度48dp，圆角12dp，渐变背景#0AEA6F到#1CB3C1，marginBottom 15dp，包含图标icon_photo_upload）
-        contentView.addSubview(uploadButton)
-        uploadButton.snp.makeConstraints { make in
-            make.top.equalTo(disclaimerCardView.snp.bottom).offset(32)
-            make.left.right.equalTo(contentView).inset(24)
-            make.height.equalTo(48)
-            make.bottom.equalTo(contentView).offset(-24)
+        // 更新contentView的底部约束，确保scrollView可以滚动，底部内容不被遮挡
+        contentView.snp.makeConstraints { make in
+            make.bottom.greaterThanOrEqualTo(disclaimerCardView.snp.top).offset(-32) // 确保有足够空间，不被底部内容遮挡
         }
+        
+        // 设置scrollView的contentInset，让底部内容不被遮挡
+        let bottomInset: CGFloat = 50 + 48 + 32 + 100 // 上传按钮底部50 + 按钮高度48 + 间距32 + 免责声明预估高度100
+        scrollView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: bottomInset, right: 0)
+        scrollView.scrollIndicatorInsets = scrollView.contentInset
         
         // 图标在文字左侧（布局：图标在文字左侧，间距8dp）
         // 先设置图标约束，让它在按钮中心左侧

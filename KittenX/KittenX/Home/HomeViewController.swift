@@ -18,9 +18,9 @@ class HomeViewController: UIViewController {
     lazy var tabCollectionView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.minimumInteritemSpacing = 8
-        layout.minimumLineSpacing = 8
-        layout.sectionInset = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        layout.minimumInteritemSpacing = 13
+        layout.minimumLineSpacing = 13
+        layout.sectionInset = UIEdgeInsets(top: 0, left: 13, bottom: 0, right: 12)
         
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = .clear
@@ -117,7 +117,7 @@ class HomeViewController: UIViewController {
         tabCollectionView.snp.makeConstraints { make in
             make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(8)
             make.left.right.equalToSuperview()
-            make.height.equalTo(44)
+            make.height.equalTo(30)
         }
     }
     
@@ -217,7 +217,13 @@ class HomeViewController: UIViewController {
         if types.count > 0 {
             let firstIndexPath = IndexPath(item: 0, section: 0)
             tabCollectionView.selectItem(at: firstIndexPath, animated: false, scrollPosition: .left)
-            tabCollectionView.scrollToItem(at: firstIndexPath, at: .left, animated: false)
+            
+            // 确保在下一个 runloop 中设置 contentOffset，让布局先完成
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                // 设置 contentOffset 为 0，确保显示左边距
+                self.tabCollectionView.contentOffset = CGPoint(x: 0, y: 0)
+            }
         }
         
         layoutPages()
@@ -263,7 +269,7 @@ class HomeViewController: UIViewController {
     private func scrollTabsToVisibleIndex(_ index: Int) {
         guard index >= 0 && index < types.count else { return }
         let indexPath = IndexPath(item: index, section: 0)
-        tabCollectionView.selectItem(at: indexPath, animated: true, scrollPosition: .centeredHorizontally)
+        // 只滚动，不调用 selectItem，因为 reloadData() 已经更新了所有 cell 的状态
         tabCollectionView.scrollToItem(at: indexPath, at: .centeredHorizontally, animated: true)
     }
 }
@@ -277,9 +283,18 @@ extension HomeViewController: UIScrollViewDelegate {
         let width = max(scrollView.bounds.width, 1)
         let page = Int(round(scrollView.contentOffset.x / width))
         if page >= 0 && page < types.count && currentIndex != page {
+            let oldIndex = currentIndex
             currentIndex = page
+            
+            // 只更新变化的 cell，避免全部刷新导致的闪烁
+            var indexPathsToReload: [IndexPath] = [IndexPath(item: currentIndex, section: 0)]
+            if oldIndex >= 0 && oldIndex < types.count {
+                indexPathsToReload.append(IndexPath(item: oldIndex, section: 0))
+            }
+            tabCollectionView.reloadItems(at: indexPathsToReload)
+            
+            // 然后滚动标签
             scrollTabsToVisibleIndex(page)
-            tabCollectionView.reloadData()
         }
     }
     
@@ -288,9 +303,18 @@ extension HomeViewController: UIScrollViewDelegate {
         let width = max(scrollView.bounds.width, 1)
         let page = Int(round(scrollView.contentOffset.x / width))
         if page >= 0 && page < types.count {
+            let oldIndex = currentIndex
             currentIndex = page
+            
+            // 只更新变化的 cell，避免全部刷新导致的闪烁
+            var indexPathsToReload: [IndexPath] = [IndexPath(item: currentIndex, section: 0)]
+            if oldIndex >= 0 && oldIndex < types.count && oldIndex != currentIndex {
+                indexPathsToReload.append(IndexPath(item: oldIndex, section: 0))
+            }
+            tabCollectionView.reloadItems(at: indexPathsToReload)
+            
+            // 然后滚动标签
             scrollTabsToVisibleIndex(page)
-            tabCollectionView.reloadData()
         }
     }
 }
@@ -326,12 +350,21 @@ extension HomeViewController: UICollectionViewDelegate {
     
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard indexPath.item != currentIndex else { return }
+        let oldIndex = currentIndex
         currentIndex = indexPath.item
+        
+        // 只更新变化的 cell，避免全部刷新导致的闪烁
+        var indexPathsToReload: [IndexPath] = [IndexPath(item: currentIndex, section: 0)]
+        if oldIndex >= 0 && oldIndex < types.count {
+            indexPathsToReload.append(IndexPath(item: oldIndex, section: 0))
+        }
+        tabCollectionView.reloadItems(at: indexPathsToReload)
+        
+        // 然后滚动页面和标签
         let width = pagesScrollView.bounds.width
         let offset = CGPoint(x: CGFloat(currentIndex) * width, y: 0)
         pagesScrollView.setContentOffset(offset, animated: true)
         scrollTabsToVisibleIndex(currentIndex)
-        tabCollectionView.reloadData()
     }
 }
 
@@ -342,32 +375,31 @@ extension HomeViewController: UICollectionViewDelegateFlowLayout {
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
         guard indexPath.item < types.count else {
             KittenXError("HomeViewController: sizeForItemAt indexPath.item(\(indexPath.item))超出数组范围(\(types.count))")
-            return CGSize(width: 100, height: 44)
+            return CGSize(width: 100, height: 30)
         }
         let model = types[indexPath.item]
         let title = model.displayName.isEmpty ? "" : model.displayName
         // 文字大小 20pt（选中和未选中一样）
         let font = UIFont.regular(20)
         let textSize = (title as NSString).size(withAttributes: [.font: font])
-        // 左右 padding 各 25pt
-        let horizontalPadding: CGFloat = 25.0 * 2
-        // 上下 padding 各 12pt
-        let verticalPadding: CGFloat = 12.0 * 2
+        // 左右 padding 各 15pt
+        let horizontalPadding: CGFloat = 15.0 * 2
+        // 高度固定为 30pt
         let width = ceil(textSize.width) + horizontalPadding
-        let height = ceil(textSize.height) + verticalPadding
-        return CGSize(width: width, height: max(44, height)) // 最小高度 44pt
+        let height: CGFloat = 30.0
+        return CGSize(width: width, height: height)
     }
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, minimumInteritemSpacingForSectionAt section: Int) -> CGFloat {
-        return 8
+        return 13
     }
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, minimumLineSpacingForSectionAt section: Int) -> CGFloat {
-        return 8
+        return 13
     }
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, insetForSectionAt section: Int) -> UIEdgeInsets {
-        return UIEdgeInsets.zero
+        return UIEdgeInsets(top: 0, left: 13, bottom: 0, right: 12)
     }
 }
 

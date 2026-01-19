@@ -108,8 +108,8 @@ class MainTabBarController: UITabBarController {
             return nil
         }
         
-        // UITabBarItem图标推荐大小：25x25pt
-        let targetSize: CGFloat = 25.0
+        // UITabBarItem图标大小：35x35pt
+        let targetSize: CGFloat = 35.0
         let scale = UIScreen.main.scale
         
         // 如果图片已经是指定大小，直接返回（允许1pt的误差）

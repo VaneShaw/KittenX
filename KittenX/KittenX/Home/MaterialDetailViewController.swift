@@ -9,7 +9,6 @@ import UIKit
 import SnapKit
 import SDWebImage
 import SVProgressHUD
-import DKImagePickerController
 
 /// 素材详情视图控制器
 class MaterialDetailViewController: BaseViewController {
@@ -31,6 +30,9 @@ class MaterialDetailViewController: BaseViewController {
     /// 是否正在加载
     private var isLoading: Bool = false
     
+    /// 标记是否有收藏操作（mHasFavoriteAction）
+    private var hasFavoriteAction: Bool = false
+    
     /// 滚动视图
     lazy var scrollView: UIScrollView = {
         let scrollView = UIScrollView()
@@ -51,21 +53,34 @@ class MaterialDetailViewController: BaseViewController {
     /// 素材图片视图
     lazy var materialImageView: UIImageView = {
         let imageView = UIImageView()
-        imageView.contentMode = .scaleAspectFit
-        imageView.backgroundColor = .clear
+        imageView.contentMode = .scaleAspectFill // centerCrop，全屏显示
+        imageView.backgroundColor = UIColor(white: 0.1, alpha: 1.0)
         imageView.clipsToBounds = true
-        imageView.isUserInteractionEnabled = true
+        imageView.isUserInteractionEnabled = false // 背景图片不拦截点击事件
         return imageView
     }()
     
-    /// 收藏按钮
+    /// 底部容器
+    private lazy var bottomContainer: UIView = {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = true
+        return view
+    }()
+    
+    /// 收藏按钮（点赞按钮）
     lazy var favoriteButton: UIButton = {
         let button = UIButton(type: .custom)
-        button.setImage(UIImage(named: "icon_favorite_normal"), for: .normal)
-        button.setImage(UIImage(named: "icon_favorite_selected"), for: .selected)
+        button.backgroundColor = UIColor.black.withAlphaComponent(0.5) // like_count_bg: #80000000
+        button.layer.cornerRadius = 25.0 // 圆角25
+        button.layer.masksToBounds = true
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = UIFont.bold(FontSize.size14) // 14sp, bold
+        // 设置图片在文字左边，间距12（图片右移6，文字左移6，总间距12）
+        button.imageEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 6)
+        button.titleEdgeInsets = UIEdgeInsets(top: 0, left: 6, bottom: 0, right: 0)
+        button.contentHorizontalAlignment = .center
         button.addTarget(self, action: #selector(favoriteButtonTapped(_:)), for: .touchUpInside)
-        button.backgroundColor = UIColor.black.withAlphaComponent(0.3)
-        button.layer.cornerRadius = 20
         return button
     }()
     
@@ -73,42 +88,17 @@ class MaterialDetailViewController: BaseViewController {
     lazy var generateButton: GradientButton = {
         let button = GradientButton()
         button.setTitle(LocalString("生成"), for: .normal)
-        button.titleLabel?.font = UIFont.bold(FontSize.size18)
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = UIFont.bold(17) // 17sp, bold
         button.addTarget(self, action: #selector(generateButtonTapped(_:)), for: .touchUpInside)
-        button.layer.cornerRadius = CornerRadius.radius8
+        // 渐变颜色从左到右：#8809F4、#EE22FD、#FFB28A
+        button.gradientColors = [
+            UIColor.hex(0x8809F4),
+            UIColor.hex(0xEE22FD),
+            UIColor.hex(0xFFB28A)
+        ]
+        button.cornerRadius = 25.0 // 圆角25
         return button
-    }()
-    
-    /// 价格标签
-    lazy var priceLabel: UILabel = {
-        let label = UILabel()
-        label.font = UIFont.bold(FontSize.size16)
-        label.textColor = .white
-        label.textAlignment = .center
-        label.backgroundColor = UIColor.black.withAlphaComponent(0.5)
-        label.layer.cornerRadius = CornerRadius.radius8
-        label.clipsToBounds = true
-        return label
-    }()
-    
-    /// VIP标识视图
-    lazy var vipBadgeView: UIView = {
-        let view = UIView()
-        view.backgroundColor = UIColor.hex(0xFFD700).withAlphaComponent(0.9)
-        view.layer.cornerRadius = CornerRadius.radius4
-        view.isHidden = true
-        
-        let label = UILabel()
-        label.text = "VIP"
-        label.font = UIFont.bold(FontSize.size12)
-        label.textColor = .white
-        label.textAlignment = .center
-        view.addSubview(label)
-        label.snp.makeConstraints { make in
-            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 4, left: 8, bottom: 4, right: 8))
-        }
-        
-        return view
     }()
     
     /// 加载指示器
@@ -123,9 +113,8 @@ class MaterialDetailViewController: BaseViewController {
     lazy var moreButton: UIButton = {
         let button = UIButton(type: .custom)
         button.setImage(UIImage(named: "icon_home_detail_more_light"), for: .normal)
+        button.tintColor = .white
         button.addTarget(self, action: #selector(moreButtonTapped(_:)), for: .touchUpInside)
-        button.backgroundColor = UIColor.black.withAlphaComponent(0.3)
-        button.layer.cornerRadius = 20
         return button
     }()
     
@@ -169,8 +158,14 @@ class MaterialDetailViewController: BaseViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         
-        // 确保返回按钮在最上层
+        // 确保返回按钮和最上层控件在最上层
         bringBackButtonToFront()
+        if let bottomContainerSuperview = bottomContainer.superview {
+            view.bringSubviewToFront(bottomContainerSuperview)
+        }
+        view.bringSubviewToFront(moreButton)
+        view.bringSubviewToFront(favoriteButton)
+        view.bringSubviewToFront(generateButton)
     }
     
     deinit {
@@ -178,11 +173,46 @@ class MaterialDetailViewController: BaseViewController {
         removeNotifications()
     }
     
+    // MARK: - Back Action
+    
+    /// 重写返回操作，如果有收藏操作则刷新列表并切换到首页
+    @objc override func performBackAction() {
+        // 如果有收藏操作，返回首页并刷新列表
+        if hasFavoriteAction {
+            // 发送通知刷新首页列表
+            NotificationCenter.kittenXPost(
+                kRefreshMaterialListNotification,
+                object: nil
+            )
+            // 切换到首页tab（索引0）
+            if let tabBarController = tabBarController,
+               let viewControllers = tabBarController.viewControllers,
+               viewControllers.count > 0 {
+                tabBarController.selectedIndex = 0
+            }
+        }
+        
+        // 如果是从生成中页面跳转过来的，返回时跳过生成中页面
+        if pageType == 2 { // MaterialDetailPageTypeGenerateFromUploading
+            navigationController?.popToRootViewController(animated: true)
+            return
+        }
+        
+        // 默认返回逻辑
+        super.performBackAction()
+    }
+    
     // MARK: - Setup UI
     
     /// 设置UI
     private func setupUI() {
         view.backgroundColor = .black
+        
+        // 素材图片作为背景（centerCrop，支持WebP动图）
+        view.addSubview(materialImageView)
+        materialImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
         
         // 添加滚动视图
         view.addSubview(scrollView)
@@ -197,50 +227,36 @@ class MaterialDetailViewController: BaseViewController {
             make.width.equalToSuperview()
         }
         
-        // 添加素材图片视图
-        contentView.addSubview(materialImageView)
-        materialImageView.snp.makeConstraints { make in
-            make.top.left.right.equalToSuperview()
-            make.width.equalToSuperview()
-            make.height.equalTo(materialImageView.snp.width)
-        }
-        
-        // 添加收藏按钮
-        view.addSubview(favoriteButton)
-        favoriteButton.snp.makeConstraints { make in
-            make.right.equalToSuperview().offset(-Margin.margin20)
-            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(Margin.margin20)
-            make.width.height.equalTo(40)
-        }
-        
-        // 添加更多按钮（举报、屏蔽）
+        // 添加更多按钮（右上角，与返回按钮垂直居中对齐）
         view.addSubview(moreButton)
         moreButton.snp.makeConstraints { make in
-            make.right.equalTo(favoriteButton.snp.left).offset(-Margin.margin10)
-            make.top.equalTo(favoriteButton)
-            make.width.height.equalTo(40)
+            make.centerY.equalTo(customBackButton)
+            make.right.equalToSuperview().offset(-20)
+            make.width.height.equalTo(22) // 标准导航栏按钮尺寸
         }
         
-        // 添加VIP标识
-        view.addSubview(vipBadgeView)
-        vipBadgeView.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(Margin.margin20)
-            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(Margin.margin20)
+        // 添加底部容器
+        view.addSubview(bottomContainer)
+        bottomContainer.snp.makeConstraints { make in
+            make.left.right.equalToSuperview()
+            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-30) // marginBottom 30dp
+            make.height.equalTo(200)
         }
         
-        // 添加价格标签
-        view.addSubview(priceLabel)
-        priceLabel.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(Margin.margin20)
-            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-100)
-        }
-        
-        // 添加生成按钮
-        view.addSubview(generateButton)
+        // 添加生成按钮（在底部容器中）
+        bottomContainer.addSubview(generateButton)
         generateButton.snp.makeConstraints { make in
-            make.left.right.equalToSuperview().inset(Margin.margin20)
-            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-Margin.margin20)
-            make.height.equalTo(50)
+            make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
+            make.bottom.equalTo(bottomContainer).offset(-20) // marginBottom 20dp
+            make.height.equalTo(50) // 高度50
+        }
+        
+        // 添加收藏按钮（在底部容器中，生成按钮上方）
+        bottomContainer.addSubview(favoriteButton)
+        favoriteButton.snp.makeConstraints { make in
+            make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
+            make.bottom.equalTo(generateButton.snp.top).offset(-20) // marginBottom 20dp（相对于生成按钮）
+            make.height.equalTo(50) // 高度50
         }
         
         // 添加加载指示器
@@ -301,22 +317,48 @@ class MaterialDetailViewController: BaseViewController {
     /// 更新UI
     /// - Parameter model: 素材详情模型
     private func updateUI(with model: MaterialDetailModel) {
-        // 更新收藏按钮状态
-        favoriteButton.isSelected = model.isFavorite
+        // 更新收藏按钮（显示图标和数量）
+        updateFavoriteButton(with: model)
         
-        // 更新VIP标识
-        vipBadgeView.isHidden = !model.isOnlyVip
-        
-        // 更新价格标签
-        if model.generatePrice > 0 {
-            priceLabel.text = String(format: LocalString("价格: %d"), model.generatePrice)
-            priceLabel.isHidden = false
-        } else {
-            priceLabel.isHidden = true
-        }
+        // 更新生成按钮标题
+        let generateTitle = String(format: LocalString("生成(%d金币)"), model.generatePrice)
+        generateButton.setTitle(generateTitle, for: .normal)
         
         // 加载素材图片
         loadMaterialImage(url: model.materialUrl)
+    }
+    
+    /// 更新收藏按钮状态（不重新加载图片）
+    /// - Parameter model: 素材详情模型
+    private func updateFavoriteButton(with model: MaterialDetailModel) {
+        // 更新收藏按钮（显示图标和数量）
+        let favoriteCount = model.favoriteQty ?? 0
+        let favoriteCountText = "\(favoriteCount)"
+        favoriteButton.setTitle(favoriteCountText, for: .normal)
+        
+        // 已点赞使用icon_home_collection_light，未点赞使用icon_home_collection_dark
+        let heartImageName = model.isFavorite ? "icon_home_collection_light" : "icon_home_collection_dark"
+        if let heartImage = UIImage(named: heartImageName) {
+            // 调整图片大小为20x20
+            let resizedImage = resizeImage(heartImage, toSize: CGSize(width: 20, height: 20))
+            favoriteButton.setImage(resizedImage, for: .normal)
+        }
+    }
+    
+    /// 调整图片大小
+    /// - Parameters:
+    ///   - image: 原始图片
+    ///   - size: 目标尺寸
+    /// - Returns: 调整后的图片
+    private func resizeImage(_ image: UIImage?, toSize size: CGSize) -> UIImage? {
+        guard let image = image else { return nil }
+        
+        UIGraphicsBeginImageContextWithOptions(size, false, UIScreen.main.scale)
+        image.draw(in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+        let resizedImage = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+        
+        return resizedImage
     }
     
     /// 加载素材图片
@@ -337,12 +379,15 @@ class MaterialDetailViewController: BaseViewController {
             guard let self = self else { return }
             
             if let error = error {
-                KittenXError("加载素材图片失败: \(error.localizedDescription)")
-                SVProgressHUD.showError(withStatus: LocalString("图片加载失败"))
+                // 忽略"Operation cancelled"错误，这是正常的（当新的加载任务开始时，SDWebImage会自动取消之前的任务）
+                let errorDescription = error.localizedDescription
+                if !errorDescription.contains("cancelled") && !errorDescription.contains("取消") {
+                    KittenXError("加载素材图片失败: \(errorDescription)")
+                    SVProgressHUD.showError(withStatus: LocalString("图片加载失败"))
+                }
             } else if let image = image {
                 KittenXLog("素材图片加载成功")
-                // 可以根据图片大小调整contentView的高度
-                self.updateContentViewHeight(for: image)
+                // 图片作为背景全屏显示，不需要调整高度
             }
         }
     }
@@ -388,7 +433,7 @@ class MaterialDetailViewController: BaseViewController {
         
         let parameters: [String: Any] = [
             "materialId": model.materialId,
-            "isFavorite": isFavorite ? 1 : 0
+            "add": isFavorite
         ]
         
         SVProgressHUD.show()
@@ -404,23 +449,31 @@ class MaterialDetailViewController: BaseViewController {
                 return
             }
             
-            // 更新本地模型（MaterialDetailModel是struct，需要创建新实例）
+            // 标记有收藏操作
+            self.hasFavoriteAction = true
+            
+            // 更新本地状态和数量
             var updatedModel = model
             updatedModel.isFavorite = isFavorite
+            
+            var currentCount = updatedModel.favoriteQty ?? 0
+            if isFavorite {
+                currentCount += 1
+            } else {
+                currentCount = max(0, currentCount - 1)
+            }
+            updatedModel.favoriteQty = currentCount
             self.detailModel = updatedModel
             
-            // 更新UI
-            self.favoriteButton.isSelected = isFavorite
+            // 只更新收藏按钮状态，不重新加载图片（图片URL没有变化）
+            self.updateFavoriteButton(with: updatedModel)
             
-            // 显示成功提示
-            let message = isFavorite ? LocalString("收藏成功") : LocalString("取消收藏成功")
-            SVProgressHUD.showSuccess(withStatus: message)
-            
-            // 发送通知，通知列表页更新收藏状态
+            // 发送通知，通知列表页更新对应item的收藏状态（对应ActivityResultLauncher）
+            let likeCount = updatedModel.favoriteQty ?? 0
             NotificationCenter.kittenXPost(
-                Notification.Name("MaterialFavoriteStatusChanged"),
+                Notification.Name("MaterialDetailFavoriteChangedNotification"),
                 object: nil,
-                userInfo: ["materialId": model.materialId, "isFavorite": isFavorite]
+                userInfo: ["materialId": model.materialId, "isFavorite": isFavorite, "likeCount": likeCount]
             )
             
         }, failure: { _ in
@@ -586,40 +639,13 @@ class MaterialDetailViewController: BaseViewController {
     /// 继续到图片选择流程
     /// - Parameter materialId: 素材ID
     private func proceedToImagePicker(materialId: Int) {
-        // 使用DKImagePickerController选择图片
-        showImagePicker(materialId: materialId)
-    }
-    
-    /// 显示图片选择器
-    /// - Parameter materialId: 素材ID
-    private func showImagePicker(materialId: Int) {
-        let pickerController = DKImagePickerController()
-        pickerController.assetType = .allPhotos
-        pickerController.maxSelectableCount = 1
-        pickerController.showsCancelButton = true
-        pickerController.autoCloseOnSingleSelect = true
-        
-        pickerController.didSelectAssets = { [weak self] (assets: [DKAsset]) in
-            guard let self = self else { return }
-            
-            if let asset = assets.first {
-                asset.fetchFullScreenImage(completeBlock: { [weak self] image, info in
-                    guard let self = self, let image = image else { return }
-                    
-                    // 跳转到上传页面
-                    self.navigateToUploadPage(materialId: materialId, image: image)
-                })
-            }
-        }
-        
-        present(pickerController, animated: true)
+        // 直接跳转到上传页面
+        navigateToUploadPage(materialId: materialId)
     }
     
     /// 跳转到上传页面
-    /// - Parameters:
-    ///   - materialId: 素材ID
-    ///   - image: 选中的图片
-    private func navigateToUploadPage(materialId: Int, image: UIImage) {
+    /// - Parameter materialId: 素材ID
+    private func navigateToUploadPage(materialId: Int) {
         let uploadVC = UploadMaterialViewController(materialId: materialId)
         uploadVC.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(uploadVC, animated: true)
@@ -653,50 +679,56 @@ class MaterialDetailViewController: BaseViewController {
     
     /// 更多按钮点击
     @objc private func moreButtonTapped(_ sender: UIButton) {
-        guard let model = detailModel else { return }
-        
-        // 显示底部弹窗（ActionSheet），包含举报和屏蔽选项
-        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        
-        // 举报选项
-        let reportAction = UIAlertAction(title: LocalString("举报"), style: .default) { [weak self] _ in
-            self?.reportMaterialWithType(0) // 0: 举报
+        // 根据页面类型显示不同的弹窗
+        if pageType == 1 || pageType == 2 { // MaterialDetailPageTypeGenerate || MaterialDetailPageTypeGenerateFromUploading
+            // 生成详情模式：显示删除底部弹窗
+            showDeleteActionSheet()
+        } else {
+            // 素材详情模式：显示底部弹窗（举报和屏蔽）
+            let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+            
+            // 举报选项（type: 0）
+            let reportAction = UIAlertAction(title: LocalString("举报"), style: .destructive) { [weak self] _ in
+                self?.reportMaterialWithType(0) // 0: report
+            }
+            
+            // 屏蔽选项（type: 1）
+            let blockAction = UIAlertAction(title: LocalString("屏蔽"), style: .destructive) { [weak self] _ in
+                self?.reportMaterialWithType(1) // 1: block
+            }
+            
+            // 取消选项
+            let cancelAction = UIAlertAction(title: LocalString("取消"), style: .cancel, handler: nil)
+            
+            alert.addAction(reportAction)
+            alert.addAction(blockAction)
+            alert.addAction(cancelAction)
+            
+            // iPad支持
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                alert.popoverPresentationController?.sourceView = sender
+                alert.popoverPresentationController?.sourceRect = sender.bounds
+            }
+            
+            present(alert, animated: true)
         }
-        
-        // 屏蔽选项
-        let blockAction = UIAlertAction(title: LocalString("屏蔽"), style: .default) { [weak self] _ in
-            self?.reportMaterialWithType(1) // 1: 屏蔽
-        }
-        
-        // 取消选项
-        let cancelAction = UIAlertAction(title: LocalString("取消"), style: .cancel, handler: nil)
-        
-        alert.addAction(reportAction)
-        alert.addAction(blockAction)
-        alert.addAction(cancelAction)
-        
-        // 适配iPad
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            alert.popoverPresentationController?.sourceView = sender
-            alert.popoverPresentationController?.sourceRect = sender.bounds
-        }
-        
-        present(alert, animated: true)
     }
     
     /// 举报素材
     /// - Parameter type: 0=举报, 1=屏蔽
     private func reportMaterialWithType(_ type: Int) {
-        guard let model = detailModel else { return }
-        
-        let materialId = model.materialId
-        
-        SVProgressHUD.show()
+        // 调用reportMaterial API，参数materialId和type（0:report, 1:block）
+        guard materialId > 0 else {
+            SVProgressHUD.showError(withStatus: LocalString("素材ID无效"))
+            return
+        }
         
         let parameters: [String: Any] = [
             "materialId": materialId,
             "type": type
         ]
+        
+        SVProgressHUD.show()
         
         NetworkManager.shared.POST(MaterialAPI.report, parameters: parameters, success: { [weak self] responseObject in
             SVProgressHUD.dismiss()
@@ -709,15 +741,109 @@ class MaterialDetailViewController: BaseViewController {
                 return
             }
             
-            let successMessage = type == 0 ? LocalString("举报成功") : LocalString("屏蔽成功")
-            SVProgressHUD.showSuccess(withStatus: successMessage)
-            
-            // 如果是屏蔽操作，返回上一页
-            if type == 1 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    self.navigationController?.popViewController(animated: true)
-                }
+            // 成功后关闭当前页面，通知列表页移除对应item（对应material_reported）
+            // 发送通知，通知列表页移除对应item
+            NotificationCenter.kittenXPost(
+                Notification.Name("MaterialReportedNotification"),
+                object: nil,
+                userInfo: ["materialId": self.materialId]
+            )
+            // 切换到首页tab（索引0）
+            if let tabBarController = self.tabBarController,
+               let viewControllers = tabBarController.viewControllers,
+               viewControllers.count > 0 {
+                tabBarController.selectedIndex = 0
             }
+            // 关闭当前页面
+            self.navigationController?.popViewController(animated: true)
+            
+        }, failure: { _ in
+            // 错误提示由 NetworkManager 自动显示
+        })
+    }
+    
+    // MARK: - Delete Action
+    
+    /// 显示删除底部弹窗
+    private func showDeleteActionSheet() {
+        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        
+        // 删除选项
+        let deleteAction = UIAlertAction(title: LocalString("删除"), style: .destructive) { [weak self] _ in
+            self?.showDeleteConfirmDialog()
+        }
+        
+        // 取消选项
+        let cancelAction = UIAlertAction(title: LocalString("取消"), style: .cancel, handler: nil)
+        
+        alert.addAction(deleteAction)
+        alert.addAction(cancelAction)
+        
+        // iPad支持
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            alert.popoverPresentationController?.sourceView = moreButton
+            alert.popoverPresentationController?.sourceRect = moreButton.bounds
+        }
+        
+        present(alert, animated: true)
+    }
+    
+    /// 显示删除确认对话框
+    private func showDeleteConfirmDialog() {
+        let alert = UIAlertController(
+            title: LocalString("删除素材"),
+            message: LocalString("确定要删除这个素材吗？"),
+            preferredStyle: .alert
+        )
+        
+        let confirmAction = UIAlertAction(title: LocalString("确定"), style: .destructive) { [weak self] _ in
+            self?.deleteGenerateMaterial()
+        }
+        
+        let cancelAction = UIAlertAction(title: LocalString("取消"), style: .cancel, handler: nil)
+        
+        alert.addAction(confirmAction)
+        alert.addAction(cancelAction)
+        
+        present(alert, animated: true)
+    }
+    
+    /// 删除生成的素材
+    private func deleteGenerateMaterial() {
+        guard let createTask = createTask,
+              !createTask.createId.isEmpty else {
+            SVProgressHUD.showError(withStatus: LocalString("删除失败：素材信息无效"))
+            return
+        }
+        
+        let createId = createTask.createId
+        
+        SVProgressHUD.show()
+        
+        // DeleteCreateApi，参数ids（多个用,号分隔）
+        let parameters: [String: Any] = [
+            "ids": createId
+        ]
+        
+        NetworkManager.shared.POST(MaterialAPI.deleteCreate, parameters: parameters, success: { [weak self] responseObject in
+            SVProgressHUD.dismiss()
+            guard let self = self else { return }
+            
+            guard let dict = responseObject as? [String: Any],
+                  let code = dict["code"] as? Int,
+                  code == 0 else {
+                SVProgressHUD.showError(withStatus: LocalString("删除失败"))
+                return
+            }
+            
+            // 删除成功后返回并通知列表刷新
+            NotificationCenter.kittenXPost(
+                .generateDetailDeleted,
+                object: nil,
+                userInfo: [GenerateDetailDeletedKeys.createId: createId]
+            )
+            self.navigationController?.popViewController(animated: true)
+            
         }, failure: { _ in
             // 错误提示由 NetworkManager 自动显示
         })
@@ -731,7 +857,7 @@ class MaterialDetailViewController: BaseViewController {
         NotificationCenter.kittenXAddObserver(
             self,
             selector: #selector(handleFavoriteStatusChangedNotification(_:)),
-            name: Notification.Name("MaterialFavoriteStatusChanged"),
+            name: Notification.Name("MaterialDetailFavoriteChangedNotification"),
             object: nil
         )
     }
@@ -754,30 +880,15 @@ class MaterialDetailViewController: BaseViewController {
         // 更新本地模型和UI（MaterialDetailModel是struct，需要创建新实例）
         var updatedModel = model
         updatedModel.isFavorite = isFavorite
-        self.detailModel = updatedModel
-        favoriteButton.isSelected = isFavorite
-    }
-}
-
-// MARK: - UIImagePickerControllerDelegate
-
-extension MaterialDetailViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-    
-    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
-        picker.dismiss(animated: true) { [weak self] in
-            guard let self = self else { return }
-            
-            if let image = info[.originalImage] as? UIImage {
-                // 跳转到上传页面
-                self.navigateToUploadPage(materialId: self.materialId, image: image)
-            }
+        if let likeCount = userInfo["likeCount"] as? Int {
+            updatedModel.favoriteQty = likeCount
         }
-    }
-    
-    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-        picker.dismiss(animated: true)
+        self.detailModel = updatedModel
+        // 只更新收藏按钮状态，不重新加载图片
+        updateFavoriteButton(with: updatedModel)
     }
 }
+
 
 // MARK: - ImagePreviewViewController
 
