@@ -35,8 +35,8 @@ class HotViewController: UIViewController {
         let button = UIButton(type: .custom)
         button.setImage(UIImage(named: "icon_hot_upload") ?? UIImage(systemName: "camera.fill"), for: .normal)
         button.tintColor = .white
-        button.backgroundColor = UIColor(red: 0.0, green: 0.8, blue: 0.0, alpha: 1.0) // 绿色背景
-        button.layer.cornerRadius = 50
+        button.backgroundColor = .clear // 去掉绿色背景
+        button.layer.cornerRadius = 0 // 去掉圆角
         button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(uploadButtonTapped(_:)), for: .touchUpInside)
         return button
@@ -123,7 +123,7 @@ class HotViewController: UIViewController {
         uploadButton.snp.makeConstraints { make in
             make.right.equalToSuperview().offset(-15)
             make.bottom.equalToSuperview().offset(-300)
-            make.width.height.equalTo(100)
+            make.width.height.equalTo(76) // 尺寸改为76*76
         }
         
         // 底部素材列表
@@ -725,6 +725,7 @@ extension HotViewController: UICollectionViewDataSource {
         }
         
         let model = materialList[indexPath.item]
+        cell.showLikeButton = false // 热门页面不显示点赞相关view
         cell.configure(with: model)
         
         return cell

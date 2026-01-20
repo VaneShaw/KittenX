@@ -36,6 +36,9 @@ struct VipItemModel: Codable, BaseModelProtocol {
     /// 折扣说明
     var discountRemark: String?
     
+    /// 是否选中（用于UI显示，不参与API解析）
+    var isSelected: Bool = false
+    
     /// 从API响应数组创建Model数组
     static func modelsFromResponse(_ array: [[String: Any]]) -> [VipItemModel] {
         return array.compactMap { dict in
@@ -70,6 +73,21 @@ struct VipItemModel: Codable, BaseModelProtocol {
         }
         
         return errors
+    }
+    
+    // MARK: - Codable
+    
+    enum CodingKeys: String, CodingKey {
+        case rechargeId
+        case paymentCode
+        case payMoney
+        case originalPrice
+        case typeRemark
+        case productId
+        case giveMxdNum
+        case priceRemark
+        case discountRemark
+        // isSelected 不参与编码/解码
     }
 }
 

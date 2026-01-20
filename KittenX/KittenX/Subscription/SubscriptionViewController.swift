@@ -28,21 +28,18 @@ class SubscriptionViewController: BaseViewController {
         return view
     }()
     
-    /// 标题Label
-    private lazy var titleLabel: UILabel = {
-        let label = UILabel()
-        label.text = LocalString("订阅标题")
-        label.textColor = .white
-        label.font = UIFont.bold(28)
-        return label
+    /// 标题图片
+    private lazy var titleImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "icon_title")
+        imageView.contentMode = .scaleAspectFit
+        return imageView
     }()
     
     /// 特权容器
     private lazy var privilegeContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = UIColor(white: 1.0, alpha: 0.05)
-        view.layer.cornerRadius = 15
-        view.layer.masksToBounds = true
+        view.backgroundColor = .clear
         return view
     }()
     
@@ -102,23 +99,13 @@ class SubscriptionViewController: BaseViewController {
     }()
     
     /// 订阅按钮
-    private lazy var subscribeButton: UIButton = {
-        let button = UIButton(type: .custom)
-        button.setTitle(LocalString("订阅按钮"), for: .normal)
+    private lazy var subscribeButton: GradientButton = {
+        let button = GradientButton.button(title: LocalString("订阅按钮"))
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.bold(16)
-        button.layer.cornerRadius = 12
-        button.layer.masksToBounds = true
-        // 渐变背景
-        let gradient = CAGradientLayer()
-        gradient.colors = [
-            UIColor(red: 0.04, green: 0.92, blue: 0.44, alpha: 1.0).cgColor, // #0AEA6F
-            UIColor(red: 0.11, green: 0.70, blue: 0.76, alpha: 1.0).cgColor  // #1CB3C1
-        ]
-        gradient.startPoint = CGPoint(x: 0, y: 0)
-        gradient.endPoint = CGPoint(x: 1, y: 0)
-        gradient.cornerRadius = 12
-        button.layer.insertSublayer(gradient, at: 0)
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        // 使用默认渐变色（紫色到粉色到橙色）
         button.addTarget(self, action: #selector(subscribeButtonTapped(_:)), for: .touchUpInside)
         return button
     }()
@@ -214,12 +201,7 @@ class SubscriptionViewController: BaseViewController {
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // 更新订阅按钮渐变层frame
-        for layer in subscribeButton.layer.sublayers ?? [] {
-            if let gradientLayer = layer as? CAGradientLayer {
-                gradientLayer.frame = subscribeButton.bounds
-            }
-        }
+        // GradientButton会自动处理渐变层frame，无需手动更新
     }
     
     // MARK: - Class Methods
@@ -247,18 +229,19 @@ class SubscriptionViewController: BaseViewController {
             make.width.equalToSuperview()
         }
         
-        // 标题
-        contentView.addSubview(titleLabel)
-        titleLabel.snp.makeConstraints { make in
+        // 标题图片
+        contentView.addSubview(titleImageView)
+        titleImageView.snp.makeConstraints { make in
             make.top.equalToSuperview().offset(SafeArea.top + SafeArea.navigationBarHeight)
-            make.left.equalToSuperview().offset(20)
+            make.centerX.equalToSuperview()
+            make.width.equalTo(190)
             make.height.equalTo(40)
         }
         
         // 特权容器
         contentView.addSubview(privilegeContainerView)
         privilegeContainerView.snp.makeConstraints { make in
-            make.top.equalTo(titleLabel.snp.bottom).offset(30)
+            make.top.equalTo(titleImageView.snp.bottom).offset(30)
             make.left.right.equalToSuperview().inset(20)
         }
         
@@ -279,7 +262,7 @@ class SubscriptionViewController: BaseViewController {
         subscribeButton.snp.makeConstraints { make in
             make.top.equalTo(collectionView.snp.bottom).offset(30)
             make.left.right.equalToSuperview().inset(20)
-            make.height.equalTo(48)
+            make.height.equalTo(50)
         }
         
         // 提示文字
@@ -447,22 +430,38 @@ class SubscriptionViewController: BaseViewController {
     private func loadVipList() {
         let params: [String: Any] = ["paymentCode": "applePay"]
         
+        KittenXLog("开始加载VIP列表，URL: \(PayAPI.vipList), params: \(params)")
+        
         NetworkManager.shared.GET(PayAPI.vipList, parameters: params, success: { [weak self] responseObject in
             guard let self = self else { return }
             
-            guard let dict = responseObject as? [String: Any],
-                  let data = dict["data"] as? [String: Any] else {
+            KittenXLog("VIP列表请求成功，响应: \(responseObject)")
+            
+            guard let dict = responseObject as? [String: Any] else {
+                KittenXError("VIP列表响应格式错误，responseObject不是字典类型")
                 return
             }
+            
+            guard let data = dict["data"] as? [String: Any] else {
+                KittenXError("VIP列表数据格式错误，data不是字典类型或不存在")
+                return
+            }
+            
+            KittenXLog("VIP列表数据: \(data)")
             
             self.vipData = VipListDataModel.modelFromResponse(data)
             if let vipData = self.vipData, let list = vipData.list {
                 self.vipItems = list
-                self.collectionView.reloadData()
-                // 首次加载时，自动设置第一个item的值到privilege1
-                if self.vipItems.count > 0 {
-                    self.updatePrivilege1Text(self.vipItems[0])
+                KittenXLog("解析VIP列表成功，共 \(list.count) 个套餐")
+                DispatchQueue.main.async {
+                    self.collectionView.reloadData()
+                    // 首次加载时，自动设置第一个item的值到privilege1
+                    if self.vipItems.count > 0 {
+                        self.updatePrivilege1Text(self.vipItems[0])
+                    }
                 }
+            } else {
+                KittenXError("VIP列表解析失败，vipData或list为空")
             }
             // 检查是否需要弹出限时优惠弹窗
             self.checkAndShowFirstBuyDialog()

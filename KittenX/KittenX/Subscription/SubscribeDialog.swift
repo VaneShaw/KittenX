@@ -47,7 +47,7 @@ class SubscribeDialog: UIView {
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
         label.text = LocalString("限时优惠")
-        label.textColor = UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
+        label.textColor = .white
         label.font = UIFont.bold(23)
         label.textAlignment = .center
         return label
@@ -90,31 +90,19 @@ class SubscribeDialog: UIView {
         return view
     }()
     
-    private lazy var priceMainLabel: UILabel = {
+    private lazy var topMergedLabel: UILabel = {
         let label = UILabel()
-        label.textColor = UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-        label.font = UIFont.bold(26)
+        label.textColor = .white
+        label.font = UIFont.bold(33)
+        label.textAlignment = .center
         return label
     }()
     
-    private lazy var priceSubLabel: UILabel = {
+    private lazy var bottomMergedLabel: UILabel = {
         let label = UILabel()
-        label.textColor = UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0) // #999999
-        label.font = UIFont.regular(14)
-        return label
-    }()
-    
-    private lazy var typeTitleLabel: UILabel = {
-        let label = UILabel()
-        label.textColor = UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-        label.font = UIFont.bold(26)
-        return label
-    }()
-    
-    private lazy var typeSubLabel: UILabel = {
-        let label = UILabel()
-        label.textColor = UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0) // #999999
-        label.font = UIFont.regular(14)
+        label.textColor = .white
+        label.font = UIFont.regular(15)
+        label.textAlignment = .center
         return label
     }()
     
@@ -131,8 +119,10 @@ class SubscribeDialog: UIView {
         let button = GradientButton.button(title: LocalString("订阅按钮"))
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.bold(16)
-        button.cornerRadius = 12
-        button.buttonHeight = 48
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        // 设置渐变背景：从左到右 #07080C -> #1D2029
+        button.gradientColors = [UIColor.hex(0x07080C), UIColor.hex(0x1D2029)]
         button.addTarget(self, action: #selector(subscribeButtonTapped(_:)), for: .touchUpInside)
         return button
     }()
@@ -140,13 +130,11 @@ class SubscribeDialog: UIView {
     private lazy var thinkAboutItButton: UIButton = {
         let button = UIButton(type: .custom)
         button.setTitle(LocalString("我再想想"), for: .normal)
-        button.setTitleColor(UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0), for: .normal)
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(17)
         button.addTarget(self, action: #selector(thinkAboutItTapped(_:)), for: .touchUpInside)
         return button
     }()
-    
-    private var priceCardGradientLayer: CAGradientLayer?
     
     private var remainingSeconds: Int = SubscribeDialog.kCountdownDuration
     private var countdownTimer: Timer?
@@ -295,15 +283,20 @@ class SubscribeDialog: UIView {
         subscribeButton.snp.makeConstraints { make in
             make.bottom.equalToSuperview().offset(-63)
             make.left.right.equalToSuperview().inset(24)
-            make.height.equalTo(48)
+            make.height.equalTo(50)
         }
+        
+        // 确保订阅按钮背景色正确显示：从左到右 #07080C -> #1D2029
+        subscribeButton.gradientColors = [UIColor.hex(0x07080C), UIColor.hex(0x1D2029)]
+        subscribeButton.setNeedsLayout()
+        subscribeButton.layoutIfNeeded()
         
         // 再想想按钮
         dialogView.addSubview(thinkAboutItButton)
         thinkAboutItButton.snp.makeConstraints { make in
             make.top.equalTo(subscribeButton.snp.bottom).offset(16)
             make.centerX.equalToSuperview()
-            make.bottom.equalToSuperview().offset(-16)
+            make.bottom.equalToSuperview().offset(-40)
         }
         
         // 更新价格和类型
@@ -411,7 +404,7 @@ class SubscribeDialog: UIView {
     
     private func createCountdownLabel() -> UILabel {
         let label = UILabel()
-        label.backgroundColor = UIColor(red: 1.0, green: 0.95, blue: 0.13, alpha: 1.0) // #FFF621
+        label.backgroundColor = .white
         label.textColor = UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
         label.font = UIFont.bold(30)
         label.textAlignment = .center
@@ -428,93 +421,23 @@ class SubscribeDialog: UIView {
             make.left.right.equalToSuperview().inset(24)
         }
         
-        // 渐变背景 - 从左往右渐变
-        // 使用默认三色渐变：#8809F4 -> #EE22FD -> #FFB28A
-        let gradient = CAGradientLayer()
-        gradient.colors = [
-            UIColor.hex(0x8809F4).cgColor,
-            UIColor.hex(0xEE22FD).cgColor,
-            UIColor.hex(0xFFB28A).cgColor
-        ]
-        gradient.startPoint = CGPoint(x: 0, y: 0.5) // 左边中间（从左往右）
-        gradient.endPoint = CGPoint(x: 1, y: 0.5) // 右边中间（从左往右）
-        gradient.locations = [0.0, 0.5, 1.0]
-        gradient.cornerRadius = 10
-        // 设置初始frame（即使可能不准确，会在layoutSubviews中更新）
-        gradient.frame = CGRect(x: 0, y: 0, width: 300, height: 80)
-        priceCardView.layer.insertSublayer(gradient, at: 0)
-        priceCardGradientLayer = gradient
+        // 渐变背景已移除，priceCardView背景色为clear
         
-        // 价格主标签容器（左侧）
-        let priceContainer = UIView()
-        priceCardView.addSubview(priceContainer)
-        
-        // 价格符号和主价格在同一行
-        let priceMainContainer = UIView()
-        priceContainer.addSubview(priceMainContainer)
-        
-        let priceSymbol = UILabel()
-        priceSymbol.text = "$"
-        priceSymbol.textColor = UIColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-        priceSymbol.font = UIFont.bold(20)
-        priceMainContainer.addSubview(priceSymbol)
-        
-        priceMainContainer.addSubview(priceMainLabel)
-        
-        priceContainer.addSubview(priceSubLabel)
-        
-        // 价格主容器布局（符号+价格）
-        priceSymbol.snp.makeConstraints { make in
-            make.left.top.bottom.equalToSuperview()
-        }
-        
-        priceMainLabel.snp.makeConstraints { make in
-            make.left.equalTo(priceSymbol.snp.right).offset(2)
-            make.top.bottom.equalToSuperview()
-            make.right.equalToSuperview()
-        }
-        
-        priceMainContainer.snp.makeConstraints { make in
-            make.left.top.equalToSuperview()
-        }
-        
-        priceSubLabel.snp.makeConstraints { make in
-            make.left.equalToSuperview()
-            make.top.equalTo(priceMainContainer.snp.bottom).offset(4)
-            make.bottom.equalToSuperview()
-        }
-        
-        // 类型标签容器（右侧）
-        let typeContainer = UIView()
-        priceCardView.addSubview(typeContainer)
-        
-        typeContainer.addSubview(typeTitleLabel)
-        typeContainer.addSubview(typeSubLabel)
-        
-        typeTitleLabel.snp.makeConstraints { make in
-            make.top.right.equalToSuperview()
-        }
-        
-        typeSubLabel.snp.makeConstraints { make in
-            make.top.equalTo(typeTitleLabel.snp.bottom).offset(4)
-            make.right.equalToSuperview()
-            make.bottom.equalToSuperview()
-        }
-        
-        // 类型容器布局（右侧，占一半空间）
-        typeContainer.snp.makeConstraints { make in
-            make.right.equalToSuperview().offset(-16)
+        // 顶部合并label（价格/类型）
+        priceCardView.addSubview(topMergedLabel)
+        topMergedLabel.snp.makeConstraints { make in
             make.top.equalToSuperview().offset(16)
-            make.bottom.equalToSuperview().offset(-16)
+            make.left.right.equalToSuperview().inset(16)
+            make.centerX.equalToSuperview()
         }
         
-        // 价格容器布局（左侧，占一半空间）
-        priceContainer.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(16)
-            make.top.equalToSuperview().offset(16)
+        // 底部合并label（原价/类型说明，带删除线）
+        priceCardView.addSubview(bottomMergedLabel)
+        bottomMergedLabel.snp.makeConstraints { make in
+            make.top.equalTo(topMergedLabel.snp.bottom).offset(8)
+            make.left.right.equalToSuperview().inset(16)
             make.bottom.equalToSuperview().offset(-16)
-            make.right.equalTo(typeContainer.snp.left)
-            make.width.equalTo(typeContainer)
+            make.centerX.equalToSuperview()
         }
     }
     
@@ -620,26 +543,50 @@ class SubscribeDialog: UIView {
     }
     
     private func updatePriceAndType() {
+        // 更新顶部合并label：价格/首年（如果firstBuy为true）
+        var topText = ""
         if let payMoney = payMoney {
-            priceMainLabel.text = payMoney
+            topText = "$\(payMoney)"
         }
+        
+        // 如果firstBuy为true，显示"首年"
+        if firstBuy {
+            let typeText = LocalString("首年")
+            if !topText.isEmpty {
+                topText += " / \(typeText)"
+            } else {
+                topText = typeText
+            }
+        }
+        topMergedLabel.text = topText
+        
+        // 更新底部合并label：原价/类型说明，带删除线
+        var bottomText = ""
         if let originalPrice = originalPrice {
-            let attrStr = NSMutableAttributedString(string: "$\(originalPrice)")
-            attrStr.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: 0, length: attrStr.length))
-            priceSubLabel.attributedText = attrStr
+            bottomText = "$\(originalPrice)"
         }
+        
         if let typeRemark = typeRemark {
-            typeSubLabel.text = typeRemark
+            if !bottomText.isEmpty {
+                bottomText += " / \(typeRemark)"
+            } else {
+                bottomText = typeRemark
+            }
+        }
+        
+        if !bottomText.isEmpty {
+            let attrStr = NSMutableAttributedString(string: bottomText)
+            attrStr.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: 0, length: attrStr.length))
+            bottomMergedLabel.attributedText = attrStr
+        } else {
+            bottomMergedLabel.attributedText = nil
+            bottomMergedLabel.text = nil
         }
     }
     
     private func updateFirstBuyDisplay() {
-        if firstBuy {
-            typeTitleLabel.text = LocalString("首年")
-            typeTitleLabel.isHidden = false
-        } else {
-            typeTitleLabel.isHidden = true
-        }
+        // 这个方法的功能已合并到updatePriceAndType中
+        updatePriceAndType()
     }
     
     // MARK: - Show & Dismiss
@@ -755,11 +702,7 @@ class SubscribeDialog: UIView {
     
     override func layoutSubviews() {
         super.layoutSubviews()
-        // 更新价格卡片渐变层frame，确保完全对齐
-        if let gradientLayer = priceCardGradientLayer, !priceCardView.bounds.isEmpty {
-            // 确保渐变层的frame完全等于bounds，origin也要是(0,0)
-            gradientLayer.frame = CGRect(x: 0, y: 0, width: priceCardView.bounds.width, height: priceCardView.bounds.height)
-        }
+        // 渐变层已移除，无需更新
     }
     
     deinit {
