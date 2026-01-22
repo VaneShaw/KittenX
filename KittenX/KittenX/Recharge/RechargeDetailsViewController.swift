@@ -276,55 +276,17 @@ extension RechargeDetailsViewController: UITableViewDataSource {
             make.bottom.equalToSuperview().offset(-10)
         }
         
-        // 第一行：标题（左）+ 金额（右）
-        let firstRowView = UIView()
-        containerView.addSubview(firstRowView)
-        
-        firstRowView.snp.makeConstraints { make in
-            make.left.right.equalToSuperview().inset(16)
-            make.top.equalToSuperview().offset(20)
-        }
-        
-        // 标题（左对齐，15sp bold，白色）
+        // 第一行：标题（左）
         let title = record.budgetCode.isEmpty ? record.remarks : record.budgetCode
         let titleLabel = UILabel()
         titleLabel.text = title
         titleLabel.font = UIFont.bold(15)
         titleLabel.textColor = .white
-        firstRowView.addSubview(titleLabel)
+        containerView.addSubview(titleLabel)
         
         titleLabel.snp.makeConstraints { make in
-            make.left.equalToSuperview()
-            make.centerY.equalToSuperview()
-        }
-        
-        // 金额（右对齐，15sp bold，根据budgetType显示颜色）
-        let coins = record.coins > 0 ? record.coins : record.budgetNum
-        let coinsText: String
-        let coinsColor: UIColor
-        let coinsUnit = LocalString("Coins")
-        
-        if record.budgetType == 1 {
-            // 支出
-            coinsText = "-\(coins) \(coinsUnit)"
-            coinsColor = UIColor.hex(0xB93218) // 红色
-        } else {
-            // 收入
-            coinsText = "+\(coins) \(coinsUnit)"
-            coinsColor = UIColor.hex(0x0AE971) // 绿色
-        }
-        
-        let coinsLabel = UILabel()
-        coinsLabel.text = coinsText
-        coinsLabel.font = UIFont.bold(15)
-        coinsLabel.textColor = coinsColor
-        coinsLabel.textAlignment = .right
-        firstRowView.addSubview(coinsLabel)
-        
-        coinsLabel.snp.makeConstraints { make in
-            make.right.equalToSuperview()
-            make.centerY.equalToSuperview()
-            make.left.greaterThanOrEqualTo(titleLabel.snp.right).offset(10)
+            make.left.equalToSuperview().offset(16)
+            make.top.equalToSuperview().offset(20)
         }
         
         // 第二行：时间（左对齐，12sp，black9 #999999）
@@ -338,6 +300,35 @@ extension RechargeDetailsViewController: UITableViewDataSource {
             make.left.equalToSuperview().offset(16)
             make.top.equalTo(titleLabel.snp.bottom).offset(12)
             make.bottom.equalToSuperview().offset(-16)
+        }
+        
+        // 金额（右对齐，15sp bold，与时间y轴对齐，根据budgetType显示颜色）
+        let coins = record.coins > 0 ? record.coins : record.budgetNum
+        let coinsText: String
+        let coinsColor: UIColor
+        let coinsUnit = LocalString("Coins")
+        
+        if record.budgetType == 1 {
+            // 支出
+            coinsText = "-\(coins) \(coinsUnit)"
+            coinsColor = .white // 白色
+        } else {
+            // 收入
+            coinsText = "+\(coins) \(coinsUnit)"
+            coinsColor = UIColor.hex(0xEB1FFD) // #EB1FFD
+        }
+        
+        let coinsLabel = UILabel()
+        coinsLabel.text = coinsText
+        coinsLabel.font = UIFont.bold(15)
+        coinsLabel.textColor = coinsColor
+        coinsLabel.textAlignment = .right
+        containerView.addSubview(coinsLabel)
+        
+        coinsLabel.snp.makeConstraints { make in
+            make.right.equalToSuperview().offset(-16)
+            make.centerY.equalTo(timeLabel) // 与时间y轴对齐
+            make.left.greaterThanOrEqualTo(titleLabel.snp.right).offset(10)
         }
         
         return cell ?? UITableViewCell()

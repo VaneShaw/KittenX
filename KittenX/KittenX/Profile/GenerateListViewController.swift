@@ -97,7 +97,7 @@ class GenerateListViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        view.backgroundColor = UIColor(red: 0.04, green: 0.11, blue: 0.11, alpha: 1.0) // #0A1C1B
+        view.backgroundColor = UIColor.hex(0x120F21) // #120F21
         
         setupUI()
         setupRefresh()

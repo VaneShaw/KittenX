@@ -14,6 +14,15 @@ import JXPagingView
 /// 个人中心视图控制器
 class ProfileViewController: UIViewController {
     
+    /// 背景图片
+    lazy var backgroundImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "bg_mine")
+        imageView.contentMode = .scaleAspectFill
+        imageView.clipsToBounds = true
+        return imageView
+    }()
+    
     /// 顶部区域
     lazy var headerView: UIView = {
         let view = UIView()
@@ -42,7 +51,6 @@ class ProfileViewController: UIViewController {
     /// 头像
     lazy var avatarImageView: UIImageView = {
         let imageView = UIImageView()
-        imageView.image = UIImage(named: "icon_mine_default_image")
         imageView.contentMode = .scaleAspectFill
         imageView.layer.cornerRadius = 37.5
         imageView.layer.masksToBounds = true
@@ -102,9 +110,9 @@ class ProfileViewController: UIViewController {
             startColor: UIColor.hex(0xF76E8C),  // #F76E8C
             endColor: UIColor.hex(0xFABDA9)     // #FABDA9
         )
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.bold(17)
-        button.layer.cornerRadius = 20
+        button.layer.cornerRadius = 14
         button.layer.masksToBounds = true
         button.addTarget(self, action: #selector(onSubscribeClick), for: .touchUpInside)
         return button
@@ -113,7 +121,7 @@ class ProfileViewController: UIViewController {
     /// 金币容器
     lazy var coinContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = UIColor(red: 0.1, green: 0.1, blue: 0.1, alpha: 1.0)
+        view.backgroundColor = UIColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.05) // #FFFFFF 5%不透明度
         view.layer.cornerRadius = 12
         view.layer.masksToBounds = true
         
@@ -160,10 +168,19 @@ class ProfileViewController: UIViewController {
         return imageView
     }()
     
-    /// Tab容器
+    /// Tab容器（外层容器，透明无背景）
     lazy var tabContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = .clear
+        view.backgroundColor = .clear // 透明，无背景色
+        return view
+    }()
+    
+    /// Tab背景容器（内层容器，带背景和圆角）
+    private lazy var tabBackgroundView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.white.withAlphaComponent(0.05) // #FFFFFF 5%不透明度
+        view.layer.cornerRadius = 22.5
+        view.layer.masksToBounds = true
         return view
     }()
     
@@ -171,8 +188,9 @@ class ProfileViewController: UIViewController {
     lazy var generateTabButton: UIButton = {
         let button = UIButton(type: .custom)
         button.setTitle(LocalString("生成"), for: .normal)
-        button.setTitleColor(.white, for: .normal)
-        button.titleLabel?.font = UIFont.regular(20)
+        button.setTitleColor(.white, for: .normal) // 默认选中状态，白色文字
+        button.titleLabel?.font = UIFont.regular(17)
+        button.backgroundColor = .clear // 确保按钮背景透明
         button.addTarget(self, action: #selector(onGenerateTabClick), for: .touchUpInside)
         return button
     }()
@@ -181,17 +199,30 @@ class ProfileViewController: UIViewController {
     lazy var likeTabButton: UIButton = {
         let button = UIButton(type: .custom)
         button.setTitle(LocalString("点赞"), for: .normal)
-        button.setTitleColor(UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0), for: .normal)
+        button.setTitleColor(UIColor.hex(0x515062), for: .normal) // 默认未选中状态
         button.titleLabel?.font = UIFont.regular(17)
+        button.backgroundColor = .clear // 确保按钮背景透明
         button.addTarget(self, action: #selector(onLikeTabClick), for: .touchUpInside)
         return button
     }()
     
-    /// Tab指示器
-    lazy var tabIndicatorView: UIView = {
+    /// 选中状态背景视图（用于生成按钮）
+    private lazy var generateSelectedBgView: UIView = {
         let view = UIView()
-        view.backgroundColor = .white
-        view.layer.cornerRadius = 2
+        view.backgroundColor = UIColor.white.withAlphaComponent(0.1) // 白色10%不透明度
+        view.layer.cornerRadius = 19.5
+        view.layer.masksToBounds = true
+        view.isHidden = false // 默认生成按钮选中
+        return view
+    }()
+    
+    /// 选中状态背景视图（用于点赞按钮）
+    private lazy var likeSelectedBgView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.white.withAlphaComponent(0.1) // 白色10%不透明度
+        view.layer.cornerRadius = 19.5
+        view.layer.masksToBounds = true
+        view.isHidden = true // 默认点赞按钮未选中
         return view
     }()
     
@@ -230,7 +261,7 @@ class ProfileViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        view.backgroundColor = UIColor(red: 0.04, green: 0.11, blue: 0.11, alpha: 1.0) // #0A1C1B
+        view.backgroundColor = UIColor.hex(0x1A1830) // #1A1830
         currentTabIndex = 0
         
         setupUI()
@@ -264,11 +295,28 @@ class ProfileViewController: UIViewController {
     // MARK: - Setup UI
     
     private func setupUI() {
+        // 设置背景图片
+        setupBackgroundImage()
+        
         // 创建顶部区域
         setupHeaderView()
         
         // 创建Tab区域
         setupTabView()
+    }
+    
+    private func setupBackgroundImage() {
+        view.addSubview(backgroundImageView)
+        view.sendSubviewToBack(backgroundImageView)
+        backgroundImageView.snp.makeConstraints { make in
+            make.top.equalToSuperview()
+            make.left.right.equalToSuperview()
+            // 高度自适应，保持图片宽高比
+            if let image = UIImage(named: "bg_mine") {
+                let aspectRatio = image.size.height / image.size.width
+                make.height.equalTo(backgroundImageView.snp.width).multipliedBy(aspectRatio)
+            }
+        }
     }
     
     private func setupHeaderView() {
@@ -291,7 +339,7 @@ class ProfileViewController: UIViewController {
         topButtonContainer.addSubview(settingsButton)
         settingsButton.snp.makeConstraints { make in
             make.right.equalToSuperview().offset(-16)
-            make.width.height.equalTo(23)
+            make.width.height.equalTo(30)
             make.top.equalToSuperview().offset(SafeArea.top + 8)
         }
         
@@ -300,7 +348,7 @@ class ProfileViewController: UIViewController {
         serviceButton.snp.makeConstraints { make in
             make.right.equalTo(settingsButton.snp.left).offset(-12)
             make.centerY.equalTo(settingsButton)
-            make.width.height.equalTo(23)
+            make.width.height.equalTo(30)
         }
         
         // 用户信息区域
@@ -315,7 +363,7 @@ class ProfileViewController: UIViewController {
         // 头像
         userInfoContainer.addSubview(avatarImageView)
         avatarImageView.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(16)
+            make.right.equalToSuperview().offset(-20)
             make.top.equalToSuperview()
             make.width.height.equalTo(75)
         }
@@ -323,17 +371,17 @@ class ProfileViewController: UIViewController {
         // 昵称
         userInfoContainer.addSubview(nicknameLabel)
         nicknameLabel.snp.makeConstraints { make in
-            make.left.equalTo(avatarImageView.snp.right).offset(10)
+            make.left.equalToSuperview().offset(20)
             make.top.equalTo(avatarImageView).offset(16)
-            make.right.lessThanOrEqualToSuperview().offset(-16)
+            make.right.lessThanOrEqualTo(avatarImageView.snp.left).offset(-10)
         }
         
         // ID
         userInfoContainer.addSubview(userIdLabel)
         userIdLabel.snp.makeConstraints { make in
-            make.left.equalTo(nicknameLabel)
+            make.left.equalToSuperview().offset(20)
             make.top.equalTo(nicknameLabel.snp.bottom).offset(5)
-            make.right.lessThanOrEqualToSuperview().offset(-16)
+            make.right.lessThanOrEqualTo(avatarImageView.snp.left).offset(-10)
         }
         
         // 会员状态区域
@@ -347,8 +395,8 @@ class ProfileViewController: UIViewController {
         // Logo
         vipContainerView.addSubview(logoImageView)
         logoImageView.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(24)
-            make.centerX.equalToSuperview()
+            make.left.equalToSuperview().offset(66)
+            make.top.equalToSuperview().offset(13)
             make.width.equalTo(120)
             make.height.equalTo(22)
         }
@@ -356,11 +404,10 @@ class ProfileViewController: UIViewController {
         // 订阅按钮
         vipContainerView.addSubview(subscribeButton)
         subscribeButton.snp.makeConstraints { make in
+            make.centerX.equalTo(logoImageView)
             make.top.equalTo(logoImageView.snp.bottom).offset(15)
-            make.centerX.equalToSuperview()
-            make.bottom.equalToSuperview().offset(-13)
-            make.height.equalTo(40)
-            make.width.equalTo(200)
+            make.height.equalTo(28)
+            make.width.equalTo(100)
         }
         
         // 金币区域
@@ -400,25 +447,57 @@ class ProfileViewController: UIViewController {
         // Tab区域不直接添加到view，而是作为pinSectionHeader
         // 注意：Tab区域不直接添加到view，而是作为pinSectionHeader
         
-        tabContainerView.addSubview(generateTabButton)
+        // 设置外层容器尺寸
+        tabContainerView.frame = CGRect(x: 0, y: 0, width: 255, height: 45)
+        
+        // 添加内层背景容器（255*45，圆角22.5）
+        tabContainerView.addSubview(tabBackgroundView)
+        tabBackgroundView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.width.equalTo(255)
+            make.height.equalTo(45)
+        }
+        
+        // 在背景容器上添加选中状态背景视图（在底层）
+        tabBackgroundView.addSubview(generateSelectedBgView)
+        generateSelectedBgView.snp.makeConstraints { make in
+            make.left.equalToSuperview().offset(3) // 与按钮对齐，左边边距3
+            make.centerY.equalToSuperview()
+            make.width.equalTo(123)
+            make.height.equalTo(39)
+        }
+        
+        tabBackgroundView.addSubview(likeSelectedBgView)
+        likeSelectedBgView.snp.makeConstraints { make in
+            make.right.equalToSuperview().offset(-3) // 与按钮对齐，右边边距3
+            make.centerY.equalToSuperview()
+            make.width.equalTo(123)
+            make.height.equalTo(39)
+        }
+        
+        // 在背景容器上添加按钮（在上层，确保可以点击和显示文字）
+        tabBackgroundView.addSubview(generateTabButton)
         generateTabButton.snp.makeConstraints { make in
-            make.centerX.equalToSuperview().offset(-62.5)
-            make.bottom.equalToSuperview().offset(-20)
+            make.left.equalToSuperview().offset(3) // 左边边距3
+            make.centerY.equalToSuperview()
+            make.width.equalTo(123)
+            make.height.equalTo(45)
         }
         
-        tabContainerView.addSubview(likeTabButton)
+        tabBackgroundView.addSubview(likeTabButton)
         likeTabButton.snp.makeConstraints { make in
-            make.centerX.equalToSuperview().offset(62.5)
-            make.top.equalTo(generateTabButton)
+            make.right.equalToSuperview().offset(-3) // 右边边距3
+            make.centerY.equalToSuperview()
+            make.width.equalTo(123)
+            make.height.equalTo(45)
         }
         
-        tabContainerView.addSubview(tabIndicatorView)
-        tabIndicatorView.snp.makeConstraints { make in
-            make.centerX.equalTo(generateTabButton)
-            make.bottom.equalToSuperview().offset(-8)
-            make.width.equalTo(20)
-            make.height.equalTo(4)
-        }
+        // 确保按钮在背景视图之上
+        tabBackgroundView.bringSubviewToFront(generateTabButton)
+        tabBackgroundView.bringSubviewToFront(likeTabButton)
+        
+        // 初始化按钮状态
+        updateTabState()
     }
     
     private func setupJXPagerView() {
@@ -502,11 +581,11 @@ class ProfileViewController: UIViewController {
         guard let userInfo = userInfo else {
             // 恢复订阅按钮样式
             subscribeButton.setTitle(LocalString("订阅"), for: .normal)
-            subscribeButton.setTitleColor(UIColor.hex(0x333333), for: .normal)
+            subscribeButton.setTitleColor(.white, for: .normal)
             subscribeButton.titleLabel?.font = UIFont.bold(17)
             subscribeButton.gradientStartColor = UIColor.hex(0xF76E8C)
             subscribeButton.gradientEndColor = UIColor.hex(0xFABDA9)
-            subscribeButton.layer.cornerRadius = 20
+            subscribeButton.layer.cornerRadius = 14
             return
         }
         
@@ -550,28 +629,34 @@ class ProfileViewController: UIViewController {
         if currentTabIndex == 0 {
             // 生成Tab选中
             generateTabButton.setTitleColor(.white, for: .normal)
-            generateTabButton.titleLabel?.font = UIFont.regular(20)
-            likeTabButton.setTitleColor(UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0), for: .normal)
-            likeTabButton.titleLabel?.font = UIFont.regular(17)
+            likeTabButton.setTitleColor(UIColor.hex(0x515062), for: .normal)
             
-            tabIndicatorView.snp.remakeConstraints { make in
-                make.centerX.equalTo(generateTabButton)
-                make.bottom.equalToSuperview().offset(-8)
-                make.width.equalTo(20)
-                make.height.equalTo(4)
+            // 显示生成按钮的背景，隐藏点赞按钮的背景
+            generateSelectedBgView.isHidden = false
+            likeSelectedBgView.isHidden = true
+            
+            // 更新背景视图位置
+            generateSelectedBgView.snp.remakeConstraints { make in
+                make.left.equalToSuperview().offset(3) // 与按钮对齐，左边边距3
+                make.centerY.equalToSuperview()
+                make.width.equalTo(123)
+                make.height.equalTo(39)
             }
         } else {
             // 点赞Tab选中
             likeTabButton.setTitleColor(.white, for: .normal)
-            likeTabButton.titleLabel?.font = UIFont.regular(20)
-            generateTabButton.setTitleColor(UIColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0), for: .normal)
-            generateTabButton.titleLabel?.font = UIFont.regular(17)
+            generateTabButton.setTitleColor(UIColor.hex(0x515062), for: .normal)
             
-            tabIndicatorView.snp.remakeConstraints { make in
-                make.centerX.equalTo(likeTabButton)
-                make.bottom.equalToSuperview().offset(-8)
-                make.width.equalTo(20)
-                make.height.equalTo(4)
+            // 显示点赞按钮的背景，隐藏生成按钮的背景
+            likeSelectedBgView.isHidden = false
+            generateSelectedBgView.isHidden = true
+            
+            // 更新背景视图位置
+            likeSelectedBgView.snp.remakeConstraints { make in
+                make.right.equalToSuperview().offset(-3) // 与按钮对齐，右边边距3
+                make.centerY.equalToSuperview()
+                make.width.equalTo(123)
+                make.height.equalTo(39)
             }
         }
         
@@ -669,7 +754,7 @@ extension ProfileViewController: JXPagingViewDelegate {
     
     func heightForPinSectionHeader(in pagingView: JXPagingView) -> Int {
         // Tab区域高度 + 上下间距
-        return 84 // 44 (Tab高度) + 20 (上方间距)
+        return 85 // 45 (Tab容器高度) + 20 (上方间距) + 20 (下方间距)
     }
     
     func viewForPinSectionHeader(in pagingView: JXPagingView) -> UIView {

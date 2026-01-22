@@ -12,6 +12,27 @@ import SVProgressHUD
 import QuartzCore
 import ObjectiveC
 
+/// 渐变背景视图
+class GradientView: UIView {
+    private var gradientLayer: CAGradientLayer?
+    
+    func setupGradient(colors: [UIColor], startPoint: CGPoint, endPoint: CGPoint) {
+        gradientLayer?.removeFromSuperlayer()
+        
+        let layer = CAGradientLayer()
+        layer.colors = colors.map { $0.cgColor }
+        layer.startPoint = startPoint
+        layer.endPoint = endPoint
+        self.layer.insertSublayer(layer, at: 0)
+        gradientLayer = layer
+    }
+    
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        gradientLayer?.frame = bounds
+    }
+}
+
 /// 充值页面
 class RechargeViewController: BaseViewController {
     
@@ -54,7 +75,7 @@ class RechargeViewController: BaseViewController {
     private lazy var balanceLabel: UILabel = {
         let label = UILabel()
         label.text = "0"
-        label.font = UIFont.bold(32)
+        label.font = UIFont.bold(36)
         label.textColor = .white
         return label
     }()
@@ -78,6 +99,9 @@ class RechargeViewController: BaseViewController {
     /// 购买按钮
     private lazy var buyButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("Buy"))
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        button.setTitleColor(.white, for: .normal)
         button.addTarget(self, action: #selector(buyButtonTapped(_:)), for: .touchUpInside)
         return button
     }()
@@ -132,16 +156,39 @@ class RechargeViewController: BaseViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         
-        // 更新所有套餐卡片的渐变层frame
-        for packageView in packageViews {
-            if let gradientLayer = getGradientLayer(from: packageView) {
-                gradientLayer.frame = packageView.bounds
-            }
-            
-            // 更新折扣标签的圆角mask（只设置左上和右下）
+        // 更新折扣标签的圆角mask和边框状态
+        for (index, packageView) in packageViews.enumerated() {
+            // 更新折扣标签圆角
             for subview in packageView.subviews {
                 if needsMaskUpdate(subview) && subview.bounds.size.width > 0 && subview.bounds.size.height > 0 {
                     updateDiscountBadgeMask(subview)
+                }
+            }
+            
+            // 确保边框状态正确（优先使用associated object，如果失败则通过tag查找）
+            var backgroundView: UIView? = objc_getAssociatedObject(packageView, "backgroundView") as? UIView
+            if backgroundView == nil {
+                backgroundView = packageView.viewWithTag(1001)
+            }
+            
+            guard let backgroundView = backgroundView else {
+                continue
+            }
+            
+            // 确保backgroundView的bounds已设置
+            if backgroundView.bounds.size.width > 0 && backgroundView.bounds.size.height > 0 {
+                if index < rechargeList.count {
+                    let item = rechargeList[index]
+                    let shouldShowBorder = (item.rechargeId == selectedItem?.rechargeId)
+                    if shouldShowBorder {
+                        backgroundView.layer.borderWidth = 2
+                        backgroundView.layer.borderColor = UIColor.hex(0xEA89DE).cgColor
+                        // 强制刷新
+                        backgroundView.layer.setNeedsDisplay()
+                    } else {
+                        backgroundView.layer.borderWidth = 0
+                        backgroundView.layer.borderColor = UIColor.clear.cgColor
+                    }
                 }
             }
         }
@@ -201,17 +248,21 @@ class RechargeViewController: BaseViewController {
         view.addSubview(balanceView)
         balanceView.snp.makeConstraints { make in
             make.top.equalTo(customBackButton.snp.bottom).offset(30)
-            make.centerX.equalToSuperview()
-            make.left.right.equalToSuperview().inset(20)
+            make.left.right.equalToSuperview()
             make.height.equalTo(75)
         }
         
-        // 金币图标
-        balanceView.addSubview(coinIconView)
-        coinIconView.snp.makeConstraints { make in
-            make.left.equalTo(balanceView.snp.centerX).offset(-40)
+        // 背景图片
+        let bgImageView = UIImageView()
+        bgImageView.image = UIImage(named: "bg_coin_pro")
+        bgImageView.contentMode = .scaleToFill
+        balanceView.addSubview(bgImageView)
+        balanceView.sendSubviewToBack(bgImageView)
+        bgImageView.snp.makeConstraints { make in
+            make.left.right.equalToSuperview()
             make.top.equalToSuperview()
-            make.width.height.equalTo(15)
+            make.width.equalToSuperview()
+            make.height.equalTo(100)
         }
         
         // Coins标签
@@ -221,15 +272,15 @@ class RechargeViewController: BaseViewController {
         coinsTitleLabel.textColor = .white
         balanceView.addSubview(coinsTitleLabel)
         coinsTitleLabel.snp.makeConstraints { make in
-            make.centerY.equalTo(coinIconView)
-            make.left.equalTo(coinIconView.snp.right).offset(4)
+            make.top.equalToSuperview().offset(15)
+            make.left.equalToSuperview().offset(30)
         }
         
         // 余额数字
         balanceView.addSubview(balanceLabel)
         balanceLabel.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.top.equalTo(coinsTitleLabel.snp.bottom).offset(17)
+            make.left.equalTo(coinsTitleLabel)
+            make.top.equalTo(coinsTitleLabel.snp.bottom).offset(0)
         }
     }
     
@@ -240,7 +291,7 @@ class RechargeViewController: BaseViewController {
         scrollView.snp.makeConstraints { make in
             make.top.equalTo(balanceView.snp.bottom).offset(30)
             make.left.right.equalToSuperview()
-            make.height.equalTo(270)
+            make.height.equalTo(330)
         }
         
         scrollView.addSubview(packagesContainerView)
@@ -426,7 +477,7 @@ class RechargeViewController: BaseViewController {
         let itemSpacing: CGFloat = 15
         let itemsPerRow = 3
         let itemWidth = (screenWidth - margin * 2 - itemSpacing * CGFloat(itemsPerRow - 1)) / CGFloat(itemsPerRow)
-        let itemHeight: CGFloat = 120
+        let itemHeight: CGFloat = 139.5 // 127 + 12.5
         
         KittenXLog("布局参数 - 屏幕宽度: \(screenWidth), 每个卡片宽度: \(itemWidth), 高度: \(itemHeight)")
         
@@ -441,7 +492,7 @@ class RechargeViewController: BaseViewController {
             
             packageView.snp.makeConstraints { make in
                 make.left.equalToSuperview().offset(margin + CGFloat(col) * (itemWidth + itemSpacing))
-                make.top.equalToSuperview().offset(20 + CGFloat(row) * (itemHeight + 15))
+                make.top.equalToSuperview().offset(20 + CGFloat(row) * (itemHeight + 5))
                 make.width.equalTo(itemWidth)
                 make.height.equalTo(itemHeight)
             }
@@ -457,9 +508,11 @@ class RechargeViewController: BaseViewController {
         
         // 更新容器高度
         let totalRows = (rechargeList.count + itemsPerRow - 1) / itemsPerRow
-        let containerHeight = 20 * 2 + CGFloat(totalRows) * itemHeight + CGFloat(totalRows - 1) * 15
+        let containerHeight = 20 * 2 + CGFloat(totalRows) * itemHeight + CGFloat(totalRows - 1) * 5
         
-        packagesContainerView.snp.updateConstraints { make in
+        packagesContainerView.snp.remakeConstraints { make in
+            make.edges.equalToSuperview()
+            make.width.equalToSuperview()
             make.height.equalTo(containerHeight)
         }
         
@@ -470,45 +523,78 @@ class RechargeViewController: BaseViewController {
         // 更新选中状态
         updateSelectedPackage()
         
+        // 确保折扣标签圆角正确应用
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            for packageView in self.packageViews {
+                for subview in packageView.subviews {
+                    if self.needsMaskUpdate(subview) && subview.bounds.size.width > 0 && subview.bounds.size.height > 0 {
+                        self.updateDiscountBadgeMask(subview)
+                    }
+                }
+            }
+        }
+        
         KittenXLog("套餐UI更新完成，容器高度: \(containerHeight)")
     }
     
     private func createPackageView(with item: RechargeItemModel) -> UIView {
-        // 套餐卡片样式
+        // 套餐卡片容器
         let packageView = UIView()
-        packageView.layer.cornerRadius = 12
-        packageView.layer.masksToBounds = true
-        packageView.layer.borderWidth = 0
+        packageView.backgroundColor = .clear
+        packageView.clipsToBounds = false // 确保不裁剪子view的边框
         
-        // 未选中时添加渐变背景（从上到下：#1C3427到#091E1A）
-        let gradientLayer = CAGradientLayer()
-        gradientLayer.colors = [
-            UIColor.hex(0x1C3427).cgColor,
-            UIColor.hex(0x091E1A).cgColor
-        ]
-        gradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
-        gradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
-        gradientLayer.cornerRadius = 12
-        packageView.layer.insertSublayer(gradientLayer, at: 0)
+        // 背景view（显示背景色）
+        let backgroundView = UIView()
+        backgroundView.tag = 1001 // 使用tag来标识背景view
+        backgroundView.backgroundColor = UIColor.hex(0x292830)
+        backgroundView.layer.cornerRadius = 12
+        backgroundView.layer.masksToBounds = false
+        backgroundView.layer.borderWidth = 0
+        backgroundView.layer.borderColor = UIColor.hex(0xEA89DE).cgColor
+        // 确保layer能正确渲染边框
+        backgroundView.layer.shouldRasterize = false
+        backgroundView.layer.rasterizationScale = UIScreen.main.scale
+        // 确保不透明
+        backgroundView.isOpaque = false
+        backgroundView.layer.isOpaque = false
+        packageView.addSubview(backgroundView)
         
-        // 保存渐变层的引用
-        objc_setAssociatedObject(packageView, "gradientLayer", gradientLayer, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        backgroundView.snp.makeConstraints { make in
+            make.left.right.equalToSuperview()
+            make.top.equalToSuperview().offset(12.5)
+            make.height.equalTo(127)
+        }
         
-        // 折扣标签（如果有）
+        // 保存背景view引用，用于边框设置（使用tag作为备用方案）
+        objc_setAssociatedObject(packageView, "backgroundView", backgroundView, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        
+        // 确保背景view在正确的层级（在折扣标签下方）
+        packageView.sendSubviewToBack(backgroundView)
+        
+        // 折扣标签（如果有）- 与item顶部对齐
         if let discountRemark = item.discountRemark, !discountRemark.isEmpty {
-            let discountBadge = UIView()
-            discountBadge.backgroundColor = UIColor.hex(0xFF6B9D)
+            let discountBadge = GradientView()
+            discountBadge.clipsToBounds = true
             packageView.addSubview(discountBadge)
+            
+            // 折扣标签渐变背景（从左到右：#C2BEE6到#EA89DE）
+            discountBadge.setupGradient(
+                colors: [UIColor.hex(0xC2BEE6), UIColor.hex(0xEA89DE)],
+                startPoint: CGPoint(x: 0, y: 0.5),
+                endPoint: CGPoint(x: 1, y: 0.5)
+            )
             
             let discountLabel = UILabel()
             discountLabel.text = discountRemark
             discountLabel.font = UIFont.bold(10)
-            discountLabel.textColor = .white
+            discountLabel.textColor = UIColor.hex(0x333333)
             discountLabel.textAlignment = .center
             discountBadge.addSubview(discountLabel)
             
             discountBadge.snp.makeConstraints { make in
-                make.top.left.equalToSuperview()
+                make.top.right.equalToSuperview()
+                make.height.equalTo(25)
             }
             
             discountLabel.snp.makeConstraints { make in
@@ -517,13 +603,20 @@ class RechargeViewController: BaseViewController {
             
             // 标记需要更新mask
             objc_setAssociatedObject(discountBadge, "needsMaskUpdate", true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            
+            // 延迟设置圆角mask，确保bounds已计算
+            DispatchQueue.main.async {
+                if discountBadge.bounds.size.width > 0 && discountBadge.bounds.size.height > 0 {
+                    self.updateDiscountBadgeMask(discountBadge)
+                }
+            }
         }
         
-        // 金币图标
+        // 金币图标 - 在背景view中
         let coinIcon = UIImageView()
         coinIcon.image = UIImage(named: "icon_mine_coin_default")
         coinIcon.contentMode = .scaleAspectFit
-        packageView.addSubview(coinIcon)
+        backgroundView.addSubview(coinIcon)
         
         coinIcon.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
@@ -531,13 +624,13 @@ class RechargeViewController: BaseViewController {
             make.width.height.equalTo(28)
         }
         
-        // 金币数量
+        // 金币数量 - 在背景view中
         let coinsLabel = UILabel()
         coinsLabel.text = "\(item.buyNum)"
         coinsLabel.font = UIFont.bold(20)
-        coinsLabel.textColor = UIColor.hex(0x0AE971)
+        coinsLabel.textColor = UIColor.hex(0xEB1FFD)
         coinsLabel.textAlignment = .center
-        packageView.addSubview(coinsLabel)
+        backgroundView.addSubview(coinsLabel)
         
         coinsLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
@@ -545,13 +638,13 @@ class RechargeViewController: BaseViewController {
             make.left.right.equalToSuperview().inset(5)
         }
         
-        // 价格
+        // 价格 - 在背景view中
         let priceLabel = UILabel()
         priceLabel.text = String(format: "$ %.2f", item.payMoney)
         priceLabel.font = UIFont.regular(14)
-        priceLabel.textColor = .white
+        priceLabel.textColor = UIColor.hex(0x999999)
         priceLabel.textAlignment = .center
-        packageView.addSubview(priceLabel)
+        backgroundView.addSubview(priceLabel)
         
         priceLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
@@ -565,21 +658,77 @@ class RechargeViewController: BaseViewController {
     private func updateSelectedPackage() {
         // 更新所有套餐视图的选中状态
         for (index, packageView) in packageViews.enumerated() {
-            if let gradientLayer = getGradientLayer(from: packageView) {
-                gradientLayer.isHidden = false
-                gradientLayer.frame = packageView.bounds
+            // 获取背景view（优先使用associated object，如果失败则通过tag查找）
+            var backgroundView: UIView? = objc_getAssociatedObject(packageView, "backgroundView") as? UIView
+            if backgroundView == nil {
+                // 如果associated object失败，通过tag查找
+                backgroundView = packageView.viewWithTag(1001)
             }
-            packageView.backgroundColor = .clear
+            
+            guard let backgroundView = backgroundView else {
+                KittenXLog("无法找到backgroundView - index: \(index)")
+                continue
+            }
+            
+            // 确保背景色为 #292830
+            backgroundView.backgroundColor = UIColor.hex(0x292830)
             
             if index < rechargeList.count {
                 let item = rechargeList[index]
-                if item.rechargeId == selectedItem?.rechargeId {
-                    // 选中状态：有边框
-                    packageView.layer.borderWidth = 2
-                    packageView.layer.borderColor = UIColor.hex(0x0AE971).cgColor
+                let isSelected = (item.rechargeId == selectedItem?.rechargeId)
+                
+                if isSelected {
+                    // 选中状态：显示边框
+                    backgroundView.layer.borderWidth = 2
+                    backgroundView.layer.borderColor = UIColor.hex(0xEA89DE).cgColor
+                    // 强制刷新layer
+                    backgroundView.layer.setNeedsDisplay()
+                    backgroundView.setNeedsDisplay()
+                    if let borderColor = backgroundView.layer.borderColor {
+                        let uiColor = UIColor(cgColor: borderColor)
+                        KittenXLog("设置边框 - item: \(item.rechargeId), borderWidth: \(backgroundView.layer.borderWidth), borderColor: \(uiColor)")
+                    } else {
+                        KittenXLog("设置边框 - item: \(item.rechargeId), borderWidth: \(backgroundView.layer.borderWidth), borderColor: nil")
+                    }
                 } else {
-                    // 未选中状态：无边框
-                    packageView.layer.borderWidth = 0
+                    // 未选中状态：隐藏边框
+                    backgroundView.layer.borderWidth = 0
+                    backgroundView.layer.borderColor = UIColor.clear.cgColor
+                }
+            }
+            
+            // 强制更新布局
+            packageView.setNeedsLayout()
+            packageView.layoutIfNeeded()
+            backgroundView.setNeedsLayout()
+            backgroundView.layoutIfNeeded()
+        }
+        
+        // 延迟再次设置边框，确保不会被 layoutSubviews 覆盖
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            for (index, packageView) in self.packageViews.enumerated() {
+                // 获取背景view（优先使用associated object，如果失败则通过tag查找）
+                var backgroundView: UIView? = objc_getAssociatedObject(packageView, "backgroundView") as? UIView
+                if backgroundView == nil {
+                    backgroundView = packageView.viewWithTag(1001)
+                }
+                
+                guard let backgroundView = backgroundView else {
+                    continue
+                }
+                
+                if index < self.rechargeList.count {
+                    let item = self.rechargeList[index]
+                    if item.rechargeId == self.selectedItem?.rechargeId {
+                        backgroundView.layer.borderWidth = 2
+                        backgroundView.layer.borderColor = UIColor.hex(0xEA89DE).cgColor
+                        backgroundView.layer.setNeedsDisplay()
+                        backgroundView.setNeedsDisplay()
+                        // 强制刷新
+                        CATransaction.flush()
+                        KittenXLog("延迟设置边框 - item: \(item.rechargeId), bounds: \(backgroundView.bounds)")
+                    }
                 }
             }
         }
@@ -596,10 +745,10 @@ class RechargeViewController: BaseViewController {
     }
     
     private func updateDiscountBadgeMask(_ badge: UIView) {
-        let cornerRadius: CGFloat = 12.0
+        let cornerRadius: CGFloat = 12.5
         let maskPath = UIBezierPath(
             roundedRect: badge.bounds,
-            byRoundingCorners: [.topLeft, .bottomRight],
+            byRoundingCorners: [.topLeft, .topRight, .bottomLeft],
             cornerRadii: CGSize(width: cornerRadius, height: cornerRadius)
         )
         let maskLayer = CAShapeLayer()
