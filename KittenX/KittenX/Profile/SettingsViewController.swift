@@ -37,7 +37,9 @@ class SettingsViewController: BaseViewController {
     /// 退出登录按钮
     private lazy var logoutButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("退出登录"))
+        button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
+        button.cornerRadius = 25
         button.addTarget(self, action: #selector(logoutButtonTapped(_:)), for: .touchUpInside)
         return button
     }()
@@ -73,12 +75,12 @@ class SettingsViewController: BaseViewController {
     private func setupLogoutButton() {
         view.addSubview(logoutButton)
         
-        // marginHorizontal=dp_16, marginTop=dp_30, marginBottom=dp_60, height=dp_48
+        // marginHorizontal=dp_16, marginTop=dp_30, marginBottom=dp_60, height=dp_50
         logoutButton.snp.makeConstraints { make in
             make.left.equalToSuperview().offset(16) // dp_16
             make.right.equalToSuperview().offset(-16) // dp_16
             make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-60) // marginBottom=dp_60
-            make.height.equalTo(48) // dp_48
+            make.height.equalTo(50) // dp_50
         }
     }
     

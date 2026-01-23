@@ -112,15 +112,32 @@ class ContactUsViewController: BaseViewController {
         return label
     }()
     
-    /// 描述输入框（120dp高度，padding 12dp，radius 10dp，背景#0DFFFFFF）
+    /// 第一个框（包含标题和textView）
+    private lazy var firstContainerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.rgba(255, 255, 255, 0.05) // 白色背景不透明度5%
+        view.layer.cornerRadius = 19.0
+        view.layer.masksToBounds = true
+        return view
+    }()
+    
+    /// 第二个框（包含上传图片标题和上传图片功能组件）
+    private lazy var secondContainerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor.rgba(255, 255, 255, 0.05) // 白色背景不透明度5%
+        view.layer.cornerRadius = 19.0
+        view.layer.masksToBounds = true
+        return view
+    }()
+    
+    /// 描述输入框（去掉背景圆角）
     private lazy var descriptionTextView: UITextView = {
         let textView = UITextView()
-        textView.backgroundColor = UIColor.rgba(255, 255, 255, 13.0/255.0) // #0DFFFFFF
+        textView.backgroundColor = .clear
         textView.textColor = .white
         textView.font = UIFont.regular(16)
-        textView.layer.cornerRadius = 10.0
-        textView.layer.masksToBounds = true
-        textView.textContainerInset = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        textView.textContainerInset = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
+        textView.textContainer.lineFragmentPadding = 0 // 去掉左右边距
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(textViewDidChange(_:)),
@@ -163,11 +180,11 @@ class ContactUsViewController: BaseViewController {
         return collectionView
     }()
     
-    /// 提交按钮（48dp高度，渐变背景#0AEA6F到#1CB3C1，radius 12dp）
+    /// 提交按钮（50dp高度，渐变背景#0AEA6F到#1CB3C1，radius 25dp）
     private lazy var submitButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("提交"))
-        button.cornerRadius = 12.0
-        button.buttonHeight = 48.0
+        button.cornerRadius = 25.0
+        button.buttonHeight = 50.0
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.addTarget(self, action: #selector(submitButtonTapped), for: .touchUpInside)
@@ -232,50 +249,69 @@ class ContactUsViewController: BaseViewController {
             make.height.equalTo(44)
         }
         
-        // 描述标签
-        contentView.addSubview(descriptionLabel)
-        descriptionLabel.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(SafeArea.statusBarHeight + SafeArea.navigationBarHeight + 30)
-            make.left.right.equalToSuperview().inset(16)
+        // 第一个框
+        contentView.addSubview(firstContainerView)
+        firstContainerView.snp.makeConstraints { make in
+            make.top.equalTo(customBackButton.snp.bottom).offset(30)
+            make.left.right.equalToSuperview().inset(15)
+            make.height.equalTo(162)
         }
         
-        // 描述输入框
-        contentView.addSubview(descriptionTextView)
+        // 描述标签（在第一个框内）
+        firstContainerView.addSubview(descriptionLabel)
+        descriptionLabel.snp.makeConstraints { make in
+            make.top.equalToSuperview().offset(18)
+            make.left.equalToSuperview().offset(18)
+            make.right.equalToSuperview().offset(-18)
+        }
+        
+        // 描述输入框（在第一个框内）
+        firstContainerView.addSubview(descriptionTextView)
         descriptionTextView.addSubview(placeholderLabel)
         
+        // placeholderLabel位置
         placeholderLabel.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(12)
-            make.left.equalToSuperview().offset(12)
-            make.right.equalToSuperview().offset(-12)
+            make.top.left.right.equalToSuperview()
         }
         
         descriptionTextView.snp.makeConstraints { make in
-            make.top.equalTo(descriptionLabel.snp.bottom).offset(8)
-            make.left.right.equalToSuperview().inset(16)
-            make.height.equalTo(120)
+            make.top.equalTo(descriptionLabel.snp.bottom).offset(15)
+            make.left.equalToSuperview().offset(18)
+            make.right.equalToSuperview().offset(-18)
+            make.bottom.equalToSuperview().offset(-18)
         }
         
-        // 上传图片标签
-        contentView.addSubview(uploadImageCountLabel)
+        // 第二个框
+        contentView.addSubview(secondContainerView)
+        secondContainerView.snp.makeConstraints { make in
+            make.top.equalTo(firstContainerView.snp.bottom).offset(13)
+            make.left.right.equalToSuperview().inset(15)
+            make.height.equalTo(162)
+        }
+        
+        // 上传图片标签（在第二个框内）
+        secondContainerView.addSubview(uploadImageCountLabel)
         uploadImageCountLabel.snp.makeConstraints { make in
-            make.top.equalTo(descriptionTextView.snp.bottom).offset(24)
-            make.left.right.equalToSuperview().inset(16)
+            make.top.equalToSuperview().offset(18)
+            make.left.equalToSuperview().offset(18)
+            make.right.equalToSuperview().offset(-18)
         }
         
-        // 图片列表
-        contentView.addSubview(imagesCollectionView)
+        // 图片列表（在第二个框内）
+        secondContainerView.addSubview(imagesCollectionView)
         imagesCollectionView.snp.makeConstraints { make in
-            make.top.equalTo(uploadImageCountLabel.snp.bottom).offset(12)
-            make.left.right.equalToSuperview().inset(16)
-            make.height.greaterThanOrEqualTo(120)
+            make.top.equalTo(uploadImageCountLabel.snp.bottom).offset(18)
+            make.left.equalToSuperview().offset(18)
+            make.right.equalToSuperview().offset(-18)
+            make.bottom.equalToSuperview().offset(-18)
         }
         
         // 提交按钮
         contentView.addSubview(submitButton)
         submitButton.snp.makeConstraints { make in
-            make.top.equalTo(imagesCollectionView.snp.bottom).offset(50)
+            make.top.equalTo(secondContainerView.snp.bottom).offset(50)
             make.left.right.equalToSuperview().inset(16)
-            make.height.equalTo(48)
+            make.height.equalTo(50)
             make.bottom.equalToSuperview().offset(-24)
         }
     }
@@ -544,12 +580,8 @@ extension ContactUsViewController: UICollectionViewDataSource {
 extension ContactUsViewController: UICollectionViewDelegateFlowLayout {
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        // 4列网格布局
-        let width = collectionView.bounds.width
-        let spacing: CGFloat = 12.0
-        let itemWidth = (width - spacing * 3) / 4.0 // 4列，3个间距
-        let itemHeight = itemWidth // 正方形
-        return CGSize(width: itemWidth, height: itemHeight)
+        // 上传图片的item尺寸改为65*65
+        return CGSize(width: 65, height: 65)
     }
     
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {

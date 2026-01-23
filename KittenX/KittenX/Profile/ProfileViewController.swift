@@ -266,6 +266,14 @@ class ProfileViewController: UIViewController {
         
         setupUI()
         setupJXPagerView()
+        
+        // 监听环境切换通知
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(hostEnvironmentDidChange),
+            name: .hostEnvironmentDidChange,
+            object: nil
+        )
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -290,6 +298,7 @@ class ProfileViewController: UIViewController {
     deinit {
         avatarTapTimer?.invalidate()
         avatarTapTimer = nil
+        NotificationCenter.default.removeObserver(self)
     }
     
     // MARK: - Setup UI
@@ -534,6 +543,14 @@ class ProfileViewController: UIViewController {
         }, failure: { error in
             KittenXLog("刷新用户信息失败: \(error.localizedDescription)")
         })
+    }
+    
+    // MARK: - Notification Handlers
+    
+    /// 环境切换通知处理
+    @objc private func hostEnvironmentDidChange() {
+        // 当环境切换后，刷新用户信息
+        refreshUserInfo()
     }
     
     // MARK: - Update UI

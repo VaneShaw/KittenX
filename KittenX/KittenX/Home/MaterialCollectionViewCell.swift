@@ -35,7 +35,7 @@ class MaterialCollectionViewCell: UICollectionViewCell {
         imageView.clipsToBounds = true
         imageView.layer.cornerRadius = 10.0
         imageView.layer.masksToBounds = true
-        imageView.backgroundColor = UIColor.hex(0x1D2B2C)
+        imageView.backgroundColor = UIColor.hex(0x28263C)
         return imageView
     }()
     
@@ -188,7 +188,7 @@ class MaterialCollectionViewCell: UICollectionViewCell {
             }
         } else {
             imageView.image = UIImage(named: "image_error_ic")
-            imageView.backgroundColor = UIColor.hex(0x1D2B2C)
+            imageView.backgroundColor = UIColor.hex(0x28263C)
         }
         
         // 设置VIP图标显示/隐藏

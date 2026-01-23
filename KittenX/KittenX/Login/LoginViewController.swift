@@ -658,10 +658,14 @@ class LoginViewController: UIViewController {
     
     @available(iOS 13.0, *)
     private func performAppleLogin() {
-        guard let anchor = presentationAnchorForAuthorizationController(nil) else {
-            KittenXError("无法获取presentationAnchor，Apple登录失败")
-            SVProgressHUD.showError(withStatus: LocalString("无法显示Apple登录界面，请稍后重试"))
-            return
+        // 检查是否在模拟器上运行
+        #if targetEnvironment(simulator)
+        KittenXLog("当前在模拟器上运行，Apple登录可能无法正常工作")
+        #endif
+        
+        // 记录 Bundle ID 用于诊断
+        if let bundleID = Bundle.main.bundleIdentifier {
+            KittenXLog("当前 Bundle ID: \(bundleID)")
         }
         
         let provider = ASAuthorizationAppleIDProvider()
@@ -765,23 +769,71 @@ extension LoginViewController: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         KittenXError("Apple登录失败: \(error.localizedDescription)")
         
+        // 记录详细的错误信息
+        if let nsError = error as NSError? {
+            KittenXError("错误域: \(nsError.domain), 错误代码: \(nsError.code), 错误描述: \(nsError.localizedDescription)")
+            
+            // 记录 UserInfo 中的详细信息
+            if let userInfo = nsError.userInfo as? [String: Any], !userInfo.isEmpty {
+                KittenXError("错误详情: \(userInfo)")
+            }
+        }
+        
+        // 检查是否是 AKAuthenticationError (错误代码 -7026)
+        if let nsError = error as NSError?,
+           nsError.domain == "AKAuthenticationError" || nsError.code == -7026 {
+            KittenXError("检测到 AKAuthenticationError -7026，这通常表示：")
+            KittenXError("  1. App ID 在 Apple Developer 后台未启用 'Sign in with Apple'")
+            KittenXError("  2. Bundle ID 与 App ID 不匹配")
+            KittenXError("  3. 证书或配置文件配置不正确")
+            KittenXError("  4. 当前在模拟器上运行（模拟器需要特殊配置）")
+            
+            if let bundleID = Bundle.main.bundleIdentifier {
+                KittenXError("当前 Bundle ID: \(bundleID)")
+                KittenXError("请确认在 Apple Developer 后台为 App ID '\(bundleID)' 启用了 'Sign in with Apple'")
+            }
+            
+            SVProgressHUD.showError(withStatus: LocalString("Apple登录配置错误，请检查App ID配置"))
+            return
+        }
+        
         if let authError = error as? ASAuthorizationError {
             switch authError.code {
             case .canceled:
                 KittenXLog("用户取消Apple登录")
+                // 用户取消不需要显示错误提示
             case .unknown:
+                // 错误代码 1000 - 未知错误
+                KittenXError("Apple登录未知错误，可能原因：")
+                KittenXError("  1. 设备不支持Apple登录（请使用真机测试）")
+                KittenXError("  2. 未在Xcode中启用Sign in with Apple能力")
+                KittenXError("  3. 未在Apple Developer中配置App ID")
+                KittenXError("  4. 网络连接问题")
+                KittenXError("  5. presentationAnchor返回无效的window")
+                
+                // 检查是否在模拟器上
+                #if targetEnvironment(simulator)
+                KittenXError("  6. 当前在模拟器上运行，Apple登录可能无法正常工作")
+                SVProgressHUD.showError(withStatus: LocalString("请在真机上测试Apple登录功能"))
+                #else
                 SVProgressHUD.showError(withStatus: LocalString("Apple登录失败，请检查设备设置或稍后重试"))
+                #endif
             case .invalidResponse:
+                KittenXError("Apple登录响应无效")
                 SVProgressHUD.showError(withStatus: LocalString("Apple登录响应无效，请重试"))
             case .notHandled:
+                KittenXError("Apple登录请求未处理")
                 SVProgressHUD.showError(withStatus: LocalString("Apple登录请求未处理，请重试"))
             case .failed:
+                KittenXError("Apple登录请求失败")
                 SVProgressHUD.showError(withStatus: LocalString("Apple登录请求失败，请重试"))
             @unknown default:
-                SVProgressHUD.showError(withStatus: error.localizedDescription.isEmpty ? LocalString("Apple登录失败") : error.localizedDescription)
+                let errorMessage = error.localizedDescription.isEmpty ? LocalString("Apple登录失败") : error.localizedDescription
+                SVProgressHUD.showError(withStatus: errorMessage)
             }
         } else {
-            SVProgressHUD.showError(withStatus: error.localizedDescription.isEmpty ? LocalString("Apple登录失败") : error.localizedDescription)
+            let errorMessage = error.localizedDescription.isEmpty ? LocalString("Apple登录失败") : error.localizedDescription
+            SVProgressHUD.showError(withStatus: errorMessage)
         }
     }
 }
@@ -792,57 +844,40 @@ extension LoginViewController: ASAuthorizationControllerDelegate {
 extension LoginViewController: ASAuthorizationControllerPresentationContextProviding {
     
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        // 解包可选值，如果为nil则尝试其他方法获取window
-        if let window = presentationAnchorForAuthorizationController(controller) {
-            return window
-        }
-        
-        // 如果所有方法都失败，尝试从connectedScenes获取第一个window
-        if #available(iOS 13.0, *) {
-            for scene in UIApplication.shared.connectedScenes {
-                if let windowScene = scene as? UIWindowScene,
-                   let window = windowScene.windows.first {
-                    return window
-                }
-            }
-        }
-        
-        // 最后的后备方案：使用当前视图的window（如果存在）
-        // 如果仍然为nil，创建一个临时的window（这种情况应该很少发生）
-        return view.window ?? UIWindow(frame: UIScreen.main.bounds)
-    }
-    
-    private func presentationAnchorForAuthorizationController(_ controller: ASAuthorizationController?) -> UIWindow? {
         // 优先使用当前视图的window
         if let window = view.window {
+            KittenXLog("使用当前视图的window作为presentationAnchor")
             return window
         }
         
-        // 如果当前视图的window为nil，尝试从SceneDelegate获取
+        // 如果当前视图的window为nil，尝试从SceneDelegate获取keyWindow
         if #available(iOS 13.0, *) {
             for scene in UIApplication.shared.connectedScenes {
                 if let windowScene = scene as? UIWindowScene {
-                    for window in windowScene.windows {
-                        if window.isKeyWindow {
-                            return window
-                        }
+                    // 优先查找keyWindow
+                    if let keyWindow = windowScene.windows.first(where: { $0.isKeyWindow }) {
+                        KittenXLog("使用Scene中的keyWindow作为presentationAnchor")
+                        return keyWindow
+                    }
+                    // 如果没有keyWindow，使用第一个window
+                    if let firstWindow = windowScene.windows.first {
+                        KittenXLog("使用Scene中的第一个window作为presentationAnchor")
+                        return firstWindow
                     }
                 }
             }
         }
         
         // 最后尝试从AppDelegate获取
-        if let window = UIApplication.shared.delegate?.window {
-            return window
+        if let appDelegate = UIApplication.shared.delegate,
+           let window = appDelegate.window {
+            KittenXLog("使用AppDelegate的window作为presentationAnchor")
+            return window ?? UIWindow(frame: UIScreen.main.bounds)
         }
         
-        // iOS 12及以下版本，使用已废弃的API（作为最后手段）
-        if #available(iOS 13.0, *) {
-            // iOS 13+ 不应该使用此API
-            return nil
-        } else {
-            return UIApplication.shared.windows.first(where: { $0.isKeyWindow })
-        }
+        // 最后的备用方案：创建一个临时的window（这种情况应该很少发生）
+        KittenXError("警告：无法获取有效的window，使用临时window作为presentationAnchor")
+        return UIWindow(frame: UIScreen.main.bounds)
     }
 }
 
