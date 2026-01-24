@@ -752,12 +752,23 @@ extension LoginViewController: ASAuthorizationControllerDelegate {
                 fullName = nameComponents.isEmpty ? nil : nameComponents.joined(separator: " ")
             }
             
+            // 获取实际运行的Bundle ID
+            let actualBundleID = Bundle.main.bundleIdentifier ?? "未知"
             KittenXLog("Apple登录成功 - userID: \(userID), email: \(email ?? ""), name: \(fullName ?? "")")
+            KittenXLog("实际运行的Bundle ID: \(actualBundleID)")
             
             guard let appleToken = identityToken, !appleToken.isEmpty else {
                 SVProgressHUD.showError(withStatus: LocalString("无法获取Apple登录信息"))
                 return
             }
+            
+            // 使用 JWTTokenParser 解析和打印 identityToken 的详细信息
+            KittenXLog("identityToken长度: \(appleToken.count)")
+            JWTTokenParser.printDetails(appleToken, prefix: "[KittenX] ")
+            
+            // 打印完整的 identityToken 用于详细对比
+            KittenXLog("=== identityToken 完整内容（用于对比） ===")
+            KittenXLog("identityToken: \(appleToken)")
             
             handleAppleLoginResult(appleToken, email: email, name: fullName)
         } else {

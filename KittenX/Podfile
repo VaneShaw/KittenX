@@ -62,9 +62,8 @@ target 'KittenX' do
   pod 'CocoaLumberjack/Swift'
   
   # MARK: - Firebase 基础能力（官方 Swift 支持）
-  # 暂时注释掉 Firebase，避免 GoogleDataTransport 自动初始化导致 crash
-  # pod 'Firebase/Analytics'
-  # pod 'Firebase/Crashlytics'
+  pod 'Firebase/Analytics'
+  pod 'Firebase/Crashlytics'
   
   # MARK: - AWS SDK for iOS - 用于S3上传（官方 Swift 支持）
   pod 'AWSCore'

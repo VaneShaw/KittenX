@@ -3,25 +3,27 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>264673603129-hdeanvlh7mkkefc4eo6eh1bbmge1874r.apps.googleusercontent.com</string>
+	<string>835696444810-395l19qocnc97k8cqf9avo7ui72lmn6f.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.264673603129-hdeanvlh7mkkefc4eo6eh1bbmge1874r</string>
+	<string>com.googleusercontent.apps.835696444810-395l19qocnc97k8cqf9avo7ui72lmn6f</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>835696444810-i2vvhrkikink2slaloh149qbs2elr7js.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
-	<string>AIzaSyBWof4Z9EUr8R2JD5I3Pox0mk5ob-YnYHg</string>
+	<string>AIzaSyAd5C8ncx_nIn-1woG0iZnBzJSSH18IGko</string>
 	<key>GCM_SENDER_ID</key>
-	<string>264673603129</string>
+	<string>835696444810</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.bunnyx.ai</string>
+	<string>com.kittenx.ai</string>
 	<key>PROJECT_ID</key>
-	<string>bunnyx-794e0</string>
+	<string>kittenx-e5f7a</string>
 	<key>STORAGE_BUCKET</key>
-	<string>bunnyx-794e0.firebasestorage.app</string>
+	<string>kittenx-e5f7a.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
-	<true></true>
+	<false></false>
 	<key>IS_APPINVITE_ENABLED</key>
 	<true></true>
 	<key>IS_GCM_ENABLED</key>
@@ -29,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:264673603129:ios:362ca30542fd2d653ae7e8</string>
+	<string>1:835696444810:ios:5c9480f8c0659eb19e3473</string>
 </dict>
 </plist>

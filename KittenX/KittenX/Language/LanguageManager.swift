@@ -101,7 +101,26 @@ class LanguageManager {
         // 发送语言切换通知
         NotificationCenter.default.post(name: .languageDidChange, object: nil)
         
+        // 延迟更新网络请求头中的 Accept-Language，避免初始化顺序问题
+        DispatchQueue.main.async {
+            let networkManager = NetworkManager.shared
+            networkManager.updateCommonHeaders()
+        }
+        
         KittenXLog("语言已切换到: \(currentLanguageName)")
+        
+        // 切换语言后重新获取配置，强制刷新以获取对应语言的配置
+        DispatchQueue.main.async {
+            let configManager = AppConfigManager.shared
+            configManager.getAppConfig(forceRefresh: true, success: { _ in
+                KittenXLog("语言切换后配置获取成功")
+            }, failure: { error in
+                KittenXError("语言切换后配置获取失败: \(error.localizedDescription)")
+            })
+        }
+        
+        // 立即重建根界面，使文案生效（无需逐控件 setTitle）
+        rebuildRootInterface()
     }
     
     /// 设置应用语言（通过语言代码）
@@ -273,6 +292,44 @@ class LanguageManager {
         }
         
         return bundle
+    }
+    
+    // MARK: - UI重建
+    
+    /// 重建根界面
+    private func rebuildRootInterface() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            
+            var targetWindow: UIWindow?
+            
+            if #available(iOS 13.0, *) {
+                for scene in UIApplication.shared.connectedScenes {
+                    if scene.activationState == .foregroundActive,
+                       let windowScene = scene as? UIWindowScene {
+                        targetWindow = windowScene.windows.first
+                        break
+                    }
+                }
+            } else {
+                targetWindow = UIApplication.shared.keyWindow
+            }
+            
+            guard let window = targetWindow else {
+                return
+            }
+            
+            // 重建根界面
+            let root = MainTabBarController()
+            window.rootViewController = root
+            window.makeKeyAndVisible()
+            
+            // 添加淡入淡出动画
+            let fade = CATransition()
+            fade.type = CATransitionType.fade
+            fade.duration = 0.2
+            window.layer.add(fade, forKey: "kx.lang.fade")
+        }
     }
 }
 

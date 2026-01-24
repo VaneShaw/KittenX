@@ -63,7 +63,7 @@ class ProfileViewController: UIViewController {
     /// 昵称
     lazy var nicknameLabel: UILabel = {
         let label = UILabel()
-        label.text = LocalString("生成")
+        label.text = ""
         label.textColor = .white
         label.font = UIFont.regular(18)
         return label
@@ -559,7 +559,7 @@ class ProfileViewController: UIViewController {
         guard let userInfo = userInfo else {
             // 没有用户信息时的默认显示
             avatarImageView.image = UIImage(named: "icon_mine_default_image")
-            nicknameLabel.text = LocalString("生成")
+            nicknameLabel.text = ""
             userIdLabel.text = String(format: LocalString("ID:%@"), "")
             coinsLabel.text = String(format: LocalString("%d Coins"), 0)
             subscribeButton.setTitle(LocalString("订阅"), for: .normal)
@@ -580,7 +580,7 @@ class ProfileViewController: UIViewController {
         
         // 设置昵称
         let nickname = userInfo.nicknameValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        nicknameLabel.text = nickname.isEmpty ? LocalString("生成") : nickname
+        nicknameLabel.text = nickname
         
         // 设置用户ID
         let account = userInfo.accountValue.trimmingCharacters(in: .whitespacesAndNewlines)

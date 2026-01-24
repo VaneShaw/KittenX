@@ -6,7 +6,7 @@
 //
 
 import UIKit
-// import FirebaseCore  // 暂时注释掉 Firebase 初始化
+import FirebaseCore
 import SDWebImage
 import SDWebImageWebPCoder
 import SVProgressHUD
@@ -31,18 +31,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             SVProgressHUDConfig.configureSVProgressHUD()
         }
         
+        // 初始化 Firebase（必须在所有其他初始化之前）
+        FirebaseApp.configure()
+        
+        // 检查Firebase初始化状态
+        checkFirebaseInitialization()
+        
         // 初始化支付异常处理（处理未完成的交易）
         // 注意：iOS 13+ 在 SceneDelegate 中也会初始化，但这里初始化不会重复（单例模式）
         // 延迟初始化，避免在 dyld 加载时出现问题
         DispatchQueue.main.async {
             PaymentExceptionHandler.shared.initialize()
         }
-        
-        // 初始化 Firebase（必须在所有其他初始化之前）
-//        FirebaseApp.configure()
-        
-        // 检查Firebase初始化状态
-//        checkFirebaseInitialization()
         
         // 初始化 Adjust SDK 和 Facebook SDK
         // 注意：打开事件（eventName=open）会在 AdjustManager 初始化完成后自动通过 /server/addAdjustEvent 接口上报
@@ -85,49 +85,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
     
-//    // MARK: - Firebase初始化检查
-//    
-//    /// 检查Firebase SDK是否已成功初始化
-//    /// Firebase SDK的FirebaseApp.configure()方法是同步的，没有提供回调。
-//    /// 但可以通过检查FirebaseApp.app()是否为nil来判断初始化状态。
-//    /// - Returns: true表示Firebase已初始化，false表示未初始化
-//    private func isFirebaseInitialized() -> Bool {
-//        return FirebaseApp.app() != nil
-//    }
-//    
-//    /// 检查并记录Firebase初始化状态
-//    private func checkFirebaseInitialization() {
-//        if isFirebaseInitialized(), let app = FirebaseApp.app() {
-//            KittenXLog("✅ Firebase SDK初始化成功")
-//            KittenXLog("Firebase App名称: \(app.name)")
-//            if let projectID = app.options.projectID {
-//                KittenXLog("Firebase Project ID: \(projectID)")
-//            }
-//            KittenXLog("Firebase Analytics启用状态: \(app.isDataCollectionDefaultEnabled ? "已启用" : "已禁用")")
-//        } else {
-//            KittenXError("❌ Firebase SDK初始化失败或未初始化")
-//        }
-//    }
-//    
-//    // MARK: - AdMob初始化
-//    
-//    private func initializeAdMobIfNeeded() {
-//        // 直接使用本地配置的AdMob应用ID
-//        let admobAppId = AdMob.appId
-//        if !admobAppId.isEmpty && admobAppId != "YOUR_ADMOB_APP_ID" {
-//            // 初始化AdMob SDK
-//            AdMobManager.shared.initialize(appId: admobAppId)
-//            
-//            // 加载广告配置
-//            AdMobManager.shared.loadAdConfig(success: { configs in
-//                KittenXLog("AdMob配置加载成功，共\(configs.count)个配置")
-//            }, failure: { error in
-//                KittenXError("AdMob配置加载失败: \(error.localizedDescription)")
-//            })
-//        } else {
-//            KittenXLog("未配置AdMob App ID，跳过初始化")
-//        }
-//    }
+    // MARK: - Firebase初始化检查
+    
+    /// 检查Firebase SDK是否已成功初始化
+    /// Firebase SDK的FirebaseApp.configure()方法是同步的，没有提供回调。
+    /// 但可以通过检查FirebaseApp.app()是否为nil来判断初始化状态。
+    /// - Returns: true表示Firebase已初始化，false表示未初始化
+    private func isFirebaseInitialized() -> Bool {
+        return FirebaseApp.app() != nil
+    }
+    
+    /// 检查并记录Firebase初始化状态
+    private func checkFirebaseInitialization() {
+        if isFirebaseInitialized(), let app = FirebaseApp.app() {
+            KittenXLog("✅ Firebase SDK初始化成功")
+            KittenXLog("Firebase App名称: \(app.name)")
+            if let projectID = app.options.projectID {
+                KittenXLog("Firebase Project ID: \(projectID)")
+            }
+            KittenXLog("Firebase Analytics启用状态: \(app.isDataCollectionDefaultEnabled ? "已启用" : "已禁用")")
+        } else {
+            KittenXError("❌ Firebase SDK初始化失败或未初始化")
+        }
+    }
     
     // MARK: - UISceneSession lifecycle
     
