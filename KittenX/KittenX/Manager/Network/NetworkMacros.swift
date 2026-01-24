@@ -28,48 +28,108 @@ struct APIBaseURL {
 
 // MARK: - 用户相关接口
 struct UserAPI {
-    static let loginAccount = "\(APIBaseURL.baseURL())/user/login/account"
-    static let loginQuick = "\(APIBaseURL.baseURL())/user/login/quick"
-    static let loginApple = "\(APIBaseURL.baseURL())/user/login/apple"
-    static let logout = "\(APIBaseURL.baseURL())/user/logout"
-    static let refreshToken = "\(APIBaseURL.baseURL())/user/refresh/token"
-    static let userInfo = "\(APIBaseURL.baseURL())/user/info"
-    static let deleteUser = "\(APIBaseURL.baseURL())/user/del/user"
-    static let getUserSignList = "\(APIBaseURL.baseURL())/user/task/getUserSignList"
-    static let everydaySignIn = "\(APIBaseURL.baseURL())/user/task/everyday/signIn"
+    static var loginAccount: String {
+        return "\(APIBaseURL.baseURL())/user/login/account"
+    }
+    static var loginQuick: String {
+        return "\(APIBaseURL.baseURL())/user/login/quick"
+    }
+    static var loginApple: String {
+        return "\(APIBaseURL.baseURL())/user/login/apple"
+    }
+    static var logout: String {
+        return "\(APIBaseURL.baseURL())/user/logout"
+    }
+    static var refreshToken: String {
+        return "\(APIBaseURL.baseURL())/user/refresh/token"
+    }
+    static var userInfo: String {
+        return "\(APIBaseURL.baseURL())/user/info"
+    }
+    static var deleteUser: String {
+        return "\(APIBaseURL.baseURL())/user/del/user"
+    }
+    static var getUserSignList: String {
+        return "\(APIBaseURL.baseURL())/user/task/getUserSignList"
+    }
+    static var everydaySignIn: String {
+        return "\(APIBaseURL.baseURL())/user/task/everyday/signIn"
+    }
 }
 
 // MARK: - 服务器相关接口
 struct ServerAPI {
-    static let getAppConfig = "\(APIBaseURL.baseURL())/server/getAppConfig"
-    static let getChannelByAdjust = "\(APIBaseURL.baseURL())/server/getChannelByAdjust"
-    static let addAdjustEvent = "\(APIBaseURL.baseURL())/server/addAdjustEvent"
+    static var getAppConfig: String {
+        return "\(APIBaseURL.baseURL())/server/getAppConfig"
+    }
+    static var getChannelByAdjust: String {
+        return "\(APIBaseURL.baseURL())/server/getChannelByAdjust"
+    }
+    static var addAdjustEvent: String {
+        return "\(APIBaseURL.baseURL())/server/addAdjustEvent"
+    }
 }
 
 // MARK: - 素材广场相关接口
 struct MaterialAPI {
-    static let typeList = "\(APIBaseURL.baseURL())/aitool/getMaterialTypeList"
-    static let list = "\(APIBaseURL.baseURL())/aitool/getMaterialList"
-    static let detail = "\(APIBaseURL.baseURL())/aitool/getMaterialById"
-    static let favoriteAdd = "\(APIBaseURL.baseURL())/aitool/favoriteMaterial"
-    static let report = "\(APIBaseURL.baseURL())/aitool/reportMaterial"
-    static let awsUpload = "\(APIBaseURL.baseURL())/oss/upload/aws"
-    static let generateCreate = "\(APIBaseURL.baseURL())/aitool/generateCreate"
-    static let taskList = "\(APIBaseURL.baseURL())/aitool/getCreateByIds"
-    static let createList = "\(APIBaseURL.baseURL())/aitool/getCreateList"
-    static let deleteCreate = "\(APIBaseURL.baseURL())/aitool/deleteCreate"
-    static let favoriteList = "\(APIBaseURL.baseURL())/aitool/getFavoriteMaterialList"
-    static let checkSurplusMxd = "\(APIBaseURL.baseURL())/aitool/checkSurplusMxd"
-    static let workOrderSubmit = "\(APIBaseURL.baseURL())/workOrder/submit"
+    static var typeList: String {
+        return "\(APIBaseURL.baseURL())/aitool/getMaterialTypeList"
+    }
+    static var list: String {
+        return "\(APIBaseURL.baseURL())/aitool/getMaterialList"
+    }
+    static var detail: String {
+        return "\(APIBaseURL.baseURL())/aitool/getMaterialById"
+    }
+    static var favoriteAdd: String {
+        return "\(APIBaseURL.baseURL())/aitool/favoriteMaterial"
+    }
+    static var report: String {
+        return "\(APIBaseURL.baseURL())/aitool/reportMaterial"
+    }
+    static var awsUpload: String {
+        return "\(APIBaseURL.baseURL())/oss/upload/aws"
+    }
+    static var generateCreate: String {
+        return "\(APIBaseURL.baseURL())/aitool/generateCreate"
+    }
+    static var taskList: String {
+        return "\(APIBaseURL.baseURL())/aitool/getCreateByIds"
+    }
+    static var createList: String {
+        return "\(APIBaseURL.baseURL())/aitool/getCreateList"
+    }
+    static var deleteCreate: String {
+        return "\(APIBaseURL.baseURL())/aitool/deleteCreate"
+    }
+    static var favoriteList: String {
+        return "\(APIBaseURL.baseURL())/aitool/getFavoriteMaterialList"
+    }
+    static var checkSurplusMxd: String {
+        return "\(APIBaseURL.baseURL())/aitool/checkSurplusMxd"
+    }
+    static var workOrderSubmit: String {
+        return "\(APIBaseURL.baseURL())/workOrder/submit"
+    }
 }
 
 // MARK: - 支付相关接口
 struct PayAPI {
-    static let rechargeList = "\(APIBaseURL.baseURL())/pay/rechargeList"
-    static let budgetList = "\(APIBaseURL.baseURL())/user/getUserBudgetList"
-    static let vipList = "\(APIBaseURL.baseURL())/pay/vipList"
-    static let buyVip = "\(APIBaseURL.baseURL())/pay/buy/vip"
-    static let appleVerify = "\(APIBaseURL.baseURL())/pay/applePay/verify"
+    static var rechargeList: String {
+        return "\(APIBaseURL.baseURL())/pay/rechargeList"
+    }
+    static var budgetList: String {
+        return "\(APIBaseURL.baseURL())/user/getUserBudgetList"
+    }
+    static var vipList: String {
+        return "\(APIBaseURL.baseURL())/pay/vipList"
+    }
+    static var buyVip: String {
+        return "\(APIBaseURL.baseURL())/pay/buy/vip"
+    }
+    static var appleVerify: String {
+        return "\(APIBaseURL.baseURL())/pay/applePay/verify"
+    }
 }
 
 // MARK: - 网络请求参数

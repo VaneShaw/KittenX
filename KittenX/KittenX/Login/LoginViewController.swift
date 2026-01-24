@@ -20,6 +20,9 @@ class LoginViewController: UIViewController {
         let imageView = UIImageView()
         imageView.image = UIImage(named: "bg_login")
         imageView.contentMode = .scaleAspectFill
+        imageView.isUserInteractionEnabled = true
+        let tap = UITapGestureRecognizer(target: self, action: #selector(onBackgroundImageTapped))
+        imageView.addGestureRecognizer(tap)
         return imageView
     }()
     
@@ -95,6 +98,12 @@ class LoginViewController: UIViewController {
     /// 是否同意协议
     private var isAgreedToTerms: Bool = false
     
+    /// 背景点击次数（Debug功能）
+    private var backgroundTapCount: Int = 0
+    
+    /// 背景点击定时器
+    private var backgroundTapTimer: Timer?
+    
     // MARK: - Lifecycle
     
     override func viewDidLoad() {
@@ -106,6 +115,8 @@ class LoginViewController: UIViewController {
     
     @MainActor
     deinit {
+        backgroundTapTimer?.invalidate()
+        backgroundTapTimer = nil
         removeObservers()
     }
     
@@ -369,6 +380,50 @@ class LoginViewController: UIViewController {
                   NSLocationInRange(characterIndex, NSRange(privacyPolicyRange, in: fullText)) {
             showPrivacyPolicy()
         }
+    }
+    
+    // MARK: - Debug Actions (背景点击隐藏功能)
+    
+    /// 背景点击处理 - 点击5次可进入环境切换
+    @objc private func onBackgroundImageTapped() {
+        backgroundTapCount += 1
+        KittenXLog("📱 背景被点击: \(backgroundTapCount)/5")
+        resetBackgroundTapTimer()
+        
+        if backgroundTapCount >= 5 {
+            resetBackgroundTapState()
+            KittenXLog("✅ 触发环境切换页面")
+            // 跳转到环境切换页面
+            let vc = HostEnvironmentSwitchViewController()
+            vc.hidesBottomBarWhenPushed = true
+            
+            // 检查是否在 NavigationController 中
+            if let navController = navigationController {
+                KittenXLog("🔀 在 NavigationController 中，使用 push")
+                navController.pushViewController(vc, animated: true)
+            } else {
+                KittenXLog("⚠️ 不在 NavigationController 中，使用 present")
+                // 如果不在导航控制器中，创建一个新的导航控制器
+                let navController = UINavigationController(rootViewController: vc)
+                navController.modalPresentationStyle = .fullScreen
+                present(navController, animated: true) {
+                    KittenXLog("🎉 已 present 环境切换页面")
+                }
+            }
+        }
+    }
+    
+    /// 重置背景点击定时器
+    private func resetBackgroundTapTimer() {
+        backgroundTapTimer?.invalidate()
+        backgroundTapTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
+            self?.resetBackgroundTapState()
+        }
+    }
+    
+    /// 重置背景点击状态
+    private func resetBackgroundTapState() {
+        backgroundTapCount = 0
     }
     
     // MARK: - Helper Methods

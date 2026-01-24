@@ -210,7 +210,14 @@ class HostEnvironmentSwitchViewController: BaseViewController {
         SVProgressHUD.showSuccess(withStatus: LocalString("切换成功"))
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            self?.navigationController?.popViewController(animated: true)
+            guard let self = self else { return }
+            // 优先使用 pop（如果在 NavigationController 中）
+            if self.navigationController != nil {
+                self.navigationController?.popViewController(animated: true)
+            } else {
+                // 如果不在 NavigationController 中，使用 dismiss
+                self.dismiss(animated: true)
+            }
         }
     }
     

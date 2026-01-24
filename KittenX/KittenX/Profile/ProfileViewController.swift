@@ -558,7 +558,7 @@ class ProfileViewController: UIViewController {
     private func updateUserInfoUI() {
         guard let userInfo = userInfo else {
             // 没有用户信息时的默认显示
-            avatarImageView.image = UIImage(named: "icon_mine_default_image")
+            avatarImageView.image = nil
             nicknameLabel.text = ""
             userIdLabel.text = String(format: LocalString("ID:%@"), "")
             coinsLabel.text = String(format: LocalString("%d Coins"), 0)
@@ -569,13 +569,13 @@ class ProfileViewController: UIViewController {
         // 设置头像
         let avatar = userInfo.avatarValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if !avatar.isEmpty, let url = URL(string: avatar) {
-            avatarImageView.sd_setImage(with: url, placeholderImage: UIImage(named: "icon_mine_default_image")) { [weak self] image, error, cacheType, imageURL in
+            avatarImageView.sd_setImage(with: url, placeholderImage: nil) { [weak self] image, error, cacheType, imageURL in
                 if error != nil {
-                    self?.avatarImageView.image = UIImage(named: "icon_mine_default_image")
+                    self?.avatarImageView.image = nil
                 }
             }
         } else {
-            avatarImageView.image = UIImage(named: "icon_mine_default_image")
+            avatarImageView.image = nil
         }
         
         // 设置昵称

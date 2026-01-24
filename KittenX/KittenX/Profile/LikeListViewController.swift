@@ -48,14 +48,15 @@ class LikeListViewController: UIViewController {
         view.isHidden = true
         view.backgroundColor = .clear
         
-        // 空状态图标（icon_mine_default_image，80dp x 80dp）
+        // 空状态图标（icon_mine_default_image，250dp x 150dp）
         let emptyIcon = UIImageView()
         emptyIcon.image = UIImage(named: "icon_mine_default_image")
         emptyIcon.contentMode = .scaleAspectFit
         view.addSubview(emptyIcon)
         emptyIcon.snp.makeConstraints { make in
             make.center.equalToSuperview()
-            make.width.height.equalTo(80)
+            make.width.equalTo(250)
+            make.height.equalTo(150)
         }
         
         return view
