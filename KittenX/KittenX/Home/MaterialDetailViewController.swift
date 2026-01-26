@@ -9,6 +9,9 @@ import UIKit
 import SnapKit
 import SDWebImage
 import SVProgressHUD
+import Photos
+import AVFoundation
+import AVKit
 
 /// 素材详情视图控制器
 class MaterialDetailViewController: BaseViewController {
@@ -32,6 +35,29 @@ class MaterialDetailViewController: BaseViewController {
     
     /// 标记是否有收藏操作（mHasFavoriteAction）
     private var hasFavoriteAction: Bool = false
+    
+    /// 视频容器（fl_video_container）
+    private lazy var videoContainer: UIView = {
+        let view = UIView()
+        view.backgroundColor = .black
+        view.isHidden = true // 初始隐藏
+        return view
+    }()
+    
+    /// 视频播放器（VideoView）
+    private var videoPlayer: AVPlayer?
+    
+    /// 视频播放器图层
+    private var videoPlayerLayer: AVPlayerLayer?
+    
+    /// 当前视频URL（mCurrentVideoUrl）
+    private var currentVideoUrl: String?
+    
+    /// 是否已切换到视频显示（mHasSwitchedToVideo）
+    private var hasSwitchedToVideo: Bool = false
+    
+    /// 记录进入后台前是否正在播放
+    private var wasPlayingBeforeBackground: Bool = false
     
     /// 滚动视图
     lazy var scrollView: UIScrollView = {
@@ -72,7 +98,7 @@ class MaterialDetailViewController: BaseViewController {
     lazy var favoriteButton: UIButton = {
         let button = UIButton(type: .custom)
         button.backgroundColor = UIColor.black.withAlphaComponent(0.5) // like_count_bg: #80000000
-        button.layer.cornerRadius = 25.0 // 圆角25
+        button.layer.cornerRadius = 10.0 // dp_10 = 10dp
         button.layer.masksToBounds = true
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.bold(FontSize.size14) // 14sp, bold
@@ -91,13 +117,31 @@ class MaterialDetailViewController: BaseViewController {
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.bold(17) // 17sp, bold
         button.addTarget(self, action: #selector(generateButtonTapped(_:)), for: .touchUpInside)
-        // 渐变颜色从左到右：#8809F4、#EE22FD、#FFB28A
+        // 默认使用项目常用的紫色渐变（从左到右：#8809F4、#EE22FD、#FFB28A）
         button.gradientColors = [
             UIColor.hex(0x8809F4),
             UIColor.hex(0xEE22FD),
             UIColor.hex(0xFFB28A)
         ]
         button.cornerRadius = 25.0 // 圆角25
+        return button
+    }()
+    
+    /// 保存到相册按钮（生成详情模式显示）
+    private lazy var saveToAlbumButton: GradientButton = {
+        let button = GradientButton()
+        button.setTitle(LocalString("保存到相册"), for: .normal)
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = UIFont.bold(17) // 17sp, bold
+        // 渐变颜色：项目常用的紫色渐变（从左到右：#8809F4、#EE22FD、#FFB28A）
+        button.gradientColors = [
+            UIColor.hex(0x8809F4),
+            UIColor.hex(0xEE22FD),
+            UIColor.hex(0xFFB28A)
+        ]
+        button.cornerRadius = 25.0 // 圆角25
+        button.addTarget(self, action: #selector(saveToAlbumButtonTapped(_:)), for: .touchUpInside)
+        button.isHidden = true // 初始状态隐藏，根据pageType在updateUI中显示/隐藏
         return button
     }()
     
@@ -150,6 +194,10 @@ class MaterialDetailViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
+        currentVideoUrl = nil
+        hasSwitchedToVideo = false
+        wasPlayingBeforeBackground = false
+        
         setupUI()
         setupNotifications()
         loadMaterialDetail()
@@ -165,10 +213,52 @@ class MaterialDetailViewController: BaseViewController {
         }
         view.bringSubviewToFront(moreButton)
         view.bringSubviewToFront(favoriteButton)
+        view.bringSubviewToFront(saveToAlbumButton)
         view.bringSubviewToFront(generateButton)
+        
+        // 确保视图层级正确：materialImageView作为背景，videoContainer在materialImageView之上（如果需要），按钮在最上层
+        if !videoContainer.isHidden {
+            // 如果视频容器显示，确保它在materialImageView之上
+            view.insertSubview(videoContainer, aboveSubview: materialImageView)
+        }
+        
+        // 如果视频容器可见且视频暂停，恢复播放（从其他页面返回时）
+        // 注意：应用从后台回到前台时的恢复由 applicationWillEnterForeground 处理
+        if let player = videoPlayer, !videoContainer.isHidden, player.rate == 0.0 {
+            player.play()
+        }
+    }
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // 页面消失时暂停视频播放
+        videoPlayer?.pause()
+    }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // 更新视频播放器图层frame
+        if let playerLayer = videoPlayerLayer {
+            playerLayer.frame = videoContainer.bounds
+        }
     }
     
     deinit {
+        // 移除应用状态通知监听
+        NotificationCenter.default.removeObserver(self, name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: UIApplication.willEnterForegroundNotification, object: nil)
+        
+        // 清理视频播放器
+        if let player = videoPlayer {
+            NotificationCenter.default.removeObserver(self, name: .AVPlayerItemDidPlayToEndTime, object: nil)
+            player.pause()
+            videoPlayer = nil
+        }
+        if let playerLayer = videoPlayerLayer {
+            playerLayer.removeFromSuperlayer()
+            videoPlayerLayer = nil
+        }
+        
         // 移除通知监听（deinit 中可以直接调用，不需要主线程）
         removeNotifications()
     }
@@ -214,6 +304,12 @@ class MaterialDetailViewController: BaseViewController {
             make.edges.equalToSuperview()
         }
         
+        // 视频播放器容器（fl_video_container，初始隐藏）
+        view.addSubview(videoContainer)
+        videoContainer.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        
         // 添加滚动视图
         view.addSubview(scrollView)
         scrollView.snp.makeConstraints { make in
@@ -244,18 +340,26 @@ class MaterialDetailViewController: BaseViewController {
         }
         
         // 添加生成按钮（在底部容器中）
+        // 素材详情模式：在最底部；生成详情模式：在保存到相册按钮上方
         bottomContainer.addSubview(generateButton)
         generateButton.snp.makeConstraints { make in
             make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
-            make.bottom.equalTo(bottomContainer).offset(-20) // marginBottom 20dp
             make.height.equalTo(50) // 高度50
         }
         
-        // 添加收藏按钮（在底部容器中，生成按钮上方）
+        // 添加收藏按钮（在底部容器中，生成按钮上方，素材详情模式显示）
         bottomContainer.addSubview(favoriteButton)
         favoriteButton.snp.makeConstraints { make in
             make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
             make.bottom.equalTo(generateButton.snp.top).offset(-20) // marginBottom 20dp（相对于生成按钮）
+            make.height.equalTo(48) // dp_48 = 48dp
+        }
+        
+        // 添加保存到相册按钮（在底部容器中，生成详情模式显示）
+        // 生成详情模式：在最底部；素材详情模式：隐藏
+        bottomContainer.addSubview(saveToAlbumButton)
+        saveToAlbumButton.snp.makeConstraints { make in
+            make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
             make.height.equalTo(50) // 高度50
         }
         
@@ -317,15 +421,137 @@ class MaterialDetailViewController: BaseViewController {
     /// 更新UI
     /// - Parameter model: 素材详情模型
     private func updateUI(with model: MaterialDetailModel) {
-        // 更新收藏按钮（显示图标和数量）
-        updateFavoriteButton(with: model)
+        // 根据页面类型显示/隐藏按钮并调整布局
+        if pageType == 0 {
+            // 素材详情模式：显示点赞按钮，隐藏保存到相册按钮
+            favoriteButton.isHidden = false
+            saveToAlbumButton.isHidden = true
+            
+            // 生成按钮在最底部
+            generateButton.snp.remakeConstraints { make in
+                make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
+                make.bottom.equalTo(bottomContainer).offset(-20) // marginBottom 20dp（距离底部容器底部20dp）
+                make.height.equalTo(50) // 高度50
+            }
+            
+            // 生成按钮使用项目常用的紫色渐变（从左到右：#8809F4、#EE22FD、#FFB28A）
+            generateButton.gradientColors = [
+                UIColor.hex(0x8809F4),
+                UIColor.hex(0xEE22FD),
+                UIColor.hex(0xFFB28A)
+            ]
+            generateButton.backgroundColor = .clear
+            
+            // 更新收藏按钮（显示图标和数量）
+            updateFavoriteButton(with: model)
+        } else {
+            // 生成详情模式：隐藏点赞按钮，显示保存到相册按钮
+            favoriteButton.isHidden = true
+            saveToAlbumButton.isHidden = false
+            
+            // 保存到相册按钮在最底部
+            saveToAlbumButton.snp.remakeConstraints { make in
+                make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
+                make.bottom.equalTo(bottomContainer).offset(-20) // marginBottom 20dp（距离底部容器底部20dp）
+                make.height.equalTo(50) // 高度50
+            }
+            
+            // 生成按钮在保存到相册按钮上方
+            generateButton.snp.remakeConstraints { make in
+                make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
+                make.bottom.equalTo(saveToAlbumButton.snp.top).offset(-20) // marginBottom 20dp（相对于保存到相册按钮）
+                make.height.equalTo(50) // 高度50
+            }
+            
+            // 生成按钮改为黑色半透明背景（#000000 50%不透明度）
+            // 隐藏渐变层，使用纯色背景
+            generateButton.gradientColors = []
+            generateButton.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        }
         
         // 更新生成按钮标题
         let generateTitle = String(format: LocalString("生成(%d金币)"), model.generatePrice)
         generateButton.setTitle(generateTitle, for: .normal)
         
-        // 加载素材图片
-        loadMaterialImage(url: model.materialUrl)
+        // 根据页面类型决定显示内容
+        // 生成详情模式：优先使用createTask的videoUrl或imageUrl（生成结果）
+        // 素材详情模式：使用detailModel.materialUrl（原素材）
+        let shouldCheckVideoMode = (pageType == 1 || pageType == 2) // 生成详情模式
+        
+        var displayVideoUrl: String?
+        var displayImageUrl: String?
+        var isVideoType = false
+        
+        if shouldCheckVideoMode, let createTask = createTask {
+            // 生成详情模式：优先使用createTask的URL
+            // 判断是否是视频类型：如果有videoUrl就是视频类型
+            if !createTask.videoUrl.isEmpty {
+                displayVideoUrl = createTask.videoUrl
+                isVideoType = true
+            }
+            // 无论是否有videoUrl，都使用imageUrl作为封面
+            if !createTask.imageUrl.isEmpty {
+                displayImageUrl = createTask.imageUrl
+            }
+        }
+        
+        // 如果createTask没有URL，或者不是生成详情模式，使用detailModel的URL
+        if displayVideoUrl == nil && displayImageUrl == nil {
+            if shouldCheckVideoMode && model.materialMode == 2 && !model.materialUrl.isEmpty {
+                displayVideoUrl = model.materialUrl
+                isVideoType = true
+            } else if !model.materialUrl.isEmpty {
+                displayImageUrl = model.materialUrl
+            }
+        }
+        
+        // 显示逻辑：
+        // 1. 如果是视频类型：先显示封面imageUrl，如果videoUrl有值，接着加载播放videoUrl内容
+        // 2. 非视频类型：直接显示封面imageUrl
+        if isVideoType, let videoUrl = displayVideoUrl, !videoUrl.isEmpty {
+            // 视频类型，先显示封面图（imageUrl），等视频加载完成后再显示视频
+            materialImageView.isHidden = false
+            videoContainer.isHidden = true
+            
+            // 先显示封面图（imageUrl）
+            if let imageUrl = displayImageUrl, !imageUrl.isEmpty {
+                let coverUrl = URL(string: imageUrl)
+                materialImageView.sd_setImage(
+                    with: coverUrl,
+                    placeholderImage: UIImage(named: "image_error_ic"),
+                    options: [.retryFailed, .scaleDownLargeImages],
+                    context: [.storeCacheType: SDImageCacheType.all.rawValue]
+                )
+            } else {
+                // 如果没有封面图，显示占位图
+                materialImageView.image = UIImage(named: "image_error_ic")
+            }
+            
+            // 如果视频URL和当前加载的相同，不重复设置
+            if currentVideoUrl != videoUrl {
+                currentVideoUrl = videoUrl
+                hasSwitchedToVideo = false
+                // 准备视频播放（加载完成后会自动切换到视频显示）
+                prepareVideoDisplay()
+            }
+        } else if let imageUrl = displayImageUrl, !imageUrl.isEmpty {
+            // 非视频类型，直接显示封面imageUrl
+            materialImageView.isHidden = false
+            videoContainer.isHidden = true
+            
+            let url = URL(string: imageUrl)
+            materialImageView.sd_setImage(
+                with: url,
+                placeholderImage: UIImage(named: "image_error_ic"),
+                options: [.retryFailed, .scaleDownLargeImages],
+                context: [.storeCacheType: SDImageCacheType.all.rawValue]
+            )
+        } else {
+            // 没有URL，使用原素材URL作为fallback
+            materialImageView.isHidden = false
+            videoContainer.isHidden = true
+            loadMaterialImage(url: model.materialUrl)
+        }
     }
     
     /// 更新收藏按钮状态（不重新加载图片）
@@ -808,6 +1034,221 @@ class MaterialDetailViewController: BaseViewController {
         present(alert, animated: true)
     }
     
+    /// 保存到相册按钮点击
+    @objc private func saveToAlbumButtonTapped(_ sender: UIButton) {
+        // 从CreateTask获取videoUrl或imageUrl（生成详情模式）
+        var saveUrl: String?
+        var isVideo = false
+        
+        if pageType == 1 || pageType == 2 {
+            // 生成详情模式：优先使用CreateTask的videoUrl，其次使用imageUrl
+            if let createTask = createTask {
+                if !createTask.videoUrl.isEmpty {
+                    saveUrl = createTask.videoUrl
+                    isVideo = true
+                } else if !createTask.imageUrl.isEmpty {
+                    saveUrl = createTask.imageUrl
+                    isVideo = false
+                } else {
+                    // 如果CreateTask没有URL，尝试从detailModel获取
+                    saveUrl = detailModel?.materialUrl
+                    isVideo = (detailModel?.materialMode == 2)
+                }
+            }
+        } else {
+            // 素材详情模式：使用materialUrl（但这种情况不应该显示保存按钮）
+            saveUrl = detailModel?.materialUrl
+            isVideo = (detailModel?.materialMode == 2)
+        }
+        
+        guard let url = saveUrl, !url.isEmpty else {
+            SVProgressHUD.showError(withStatus: LocalString("URL无效"))
+            return
+        }
+        
+        // 如果还没有确定是视频，通过检查URL或当前显示状态来判断
+        var finalIsVideo = isVideo
+        if !finalIsVideo {
+            // 方法1: 检查当前显示的是否是视频（最准确的方法）
+            if !videoContainer.isHidden {
+                finalIsVideo = true
+            } else {
+                // 方法2: 检查URL的扩展名或路径
+                let urlLower = url.lowercased()
+                if urlLower.contains(".mp4") || urlLower.contains(".mov") ||
+                   urlLower.contains(".avi") || urlLower.contains("video") {
+                    finalIsVideo = true
+                }
+            }
+        }
+        
+        SVProgressHUD.show(withStatus: LocalString("保存中..."))
+        
+        if finalIsVideo {
+            // 保存视频
+            saveVideoToAlbum(url: url)
+        } else {
+            // 保存图片
+            saveImageToAlbum(url: url)
+        }
+    }
+    
+    /// 保存图片到相册
+    /// - Parameter url: 图片URL
+    private func saveImageToAlbum(url: String) {
+        guard let imageURL = URL(string: url) else {
+            SVProgressHUD.dismiss()
+            SVProgressHUD.showError(withStatus: LocalString("URL无效"))
+            return
+        }
+        
+        SDWebImageManager.shared.loadImage(
+            with: imageURL,
+            options: [.retryFailed],
+            progress: nil
+        ) { [weak self] image, data, error, cacheType, finished, imageURL in
+            guard let self = self else { return }
+            SVProgressHUD.dismiss()
+            
+            if let image = image, finished {
+                // 请求相册权限
+                PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                    DispatchQueue.main.async {
+                        if status == .authorized || status == .limited {
+                            // 保存图片到相册
+                            UIImageWriteToSavedPhotosAlbum(image, self, #selector(self.image(_:didFinishSavingWithError:contextInfo:)), nil)
+                        } else {
+                            SVProgressHUD.showError(withStatus: LocalString("需要相册访问权限才能保存图片"))
+                        }
+                    }
+                }
+            } else {
+                SVProgressHUD.showError(withStatus: LocalString("保存失败"))
+            }
+        }
+    }
+    
+    /// 保存视频到相册
+    /// - Parameter url: 视频URL
+    private func saveVideoToAlbum(url: String) {
+        guard let videoURL = URL(string: url) else {
+            SVProgressHUD.dismiss()
+            SVProgressHUD.showError(withStatus: LocalString("视频URL无效"))
+            return
+        }
+        
+        // 检查相册访问权限
+        let status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        if status == .notDetermined {
+            // 请求权限
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { [weak self] newStatus in
+                DispatchQueue.main.async {
+                    if newStatus == .authorized || newStatus == .limited {
+                        self?.downloadAndSaveVideo(url: videoURL)
+                    } else {
+                        SVProgressHUD.dismiss()
+                        SVProgressHUD.showError(withStatus: LocalString("需要相册访问权限才能保存视频"))
+                    }
+                }
+            }
+        } else if status == .authorized || status == .limited {
+            // 已有权限，直接下载和保存
+            downloadAndSaveVideo(url: videoURL)
+        } else {
+            // 权限被拒绝
+            SVProgressHUD.dismiss()
+            SVProgressHUD.showError(withStatus: LocalString("需要相册访问权限才能保存视频"))
+        }
+    }
+    
+    /// 下载并保存视频到相册
+    /// - Parameter url: 视频URL
+    private func downloadAndSaveVideo(url: URL) {
+        SVProgressHUD.show(withStatus: LocalString("保存中..."))
+        
+        let downloadTask = URLSession.shared.downloadTask(with: url) { [weak self] location, response, error in
+            guard let self = self else { return }
+            
+            if let error = error {
+                DispatchQueue.main.async {
+                    SVProgressHUD.dismiss()
+                    SVProgressHUD.showError(withStatus: LocalString("下载视频失败"))
+                    KittenXError("下载视频失败: \(error.localizedDescription)")
+                }
+                return
+            }
+            
+            guard let location = location else {
+                DispatchQueue.main.async {
+                    SVProgressHUD.dismiss()
+                    SVProgressHUD.showError(withStatus: LocalString("下载视频失败"))
+                }
+                return
+            }
+            
+            // 将临时文件复制到持久位置（Documents目录）
+            let fileManager = FileManager.default
+            guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
+                DispatchQueue.main.async {
+                    SVProgressHUD.dismiss()
+                    SVProgressHUD.showError(withStatus: LocalString("保存失败"))
+                }
+                return
+            }
+            
+            let fileName = "video_\(Int(Date().timeIntervalSince1970))_\(arc4random() % 10000).mp4"
+            let destinationURL = documentsDirectory.appendingPathComponent(fileName)
+            
+            do {
+                // 如果目标文件已存在，先删除
+                if fileManager.fileExists(atPath: destinationURL.path) {
+                    try fileManager.removeItem(at: destinationURL)
+                }
+                // 复制文件
+                try fileManager.copyItem(at: location, to: destinationURL)
+                
+                // 保存视频到相册
+                PHPhotoLibrary.shared().performChanges({
+                    PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: destinationURL)
+                }, completionHandler: { success, error in
+                    // 清理临时文件
+                    try? fileManager.removeItem(at: destinationURL)
+                    
+                    DispatchQueue.main.async {
+                        SVProgressHUD.dismiss()
+                        if success {
+                            SVProgressHUD.showSuccess(withStatus: LocalString("保存成功"))
+                        } else {
+                            let errorMsg = error?.localizedDescription ?? LocalString("保存失败")
+                            SVProgressHUD.showError(withStatus: errorMsg)
+                            if let error = error {
+                                KittenXError("保存视频失败: \(error.localizedDescription)")
+                            }
+                        }
+                    }
+                })
+            } catch {
+                DispatchQueue.main.async {
+                    SVProgressHUD.dismiss()
+                    SVProgressHUD.showError(withStatus: LocalString("保存失败"))
+                    KittenXError("复制视频文件失败: \(error.localizedDescription)")
+                }
+            }
+        }
+        
+        downloadTask.resume()
+    }
+    
+    /// 图片保存完成回调
+    @objc private func image(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
+        if let error = error {
+            SVProgressHUD.showError(withStatus: LocalString("保存失败"))
+            KittenXError("保存图片失败: \(error.localizedDescription)")
+        } else {
+            SVProgressHUD.showSuccess(withStatus: LocalString("保存成功"))
+        }
+    }
+    
     /// 删除生成的素材
     private func deleteGenerateMaterial() {
         guard let createTask = createTask,
@@ -860,6 +1301,20 @@ class MaterialDetailViewController: BaseViewController {
             name: Notification.Name("MaterialDetailFavoriteChangedNotification"),
             object: nil
         )
+        
+        // 监听应用进入后台和回到前台的通知
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(applicationDidEnterBackground(_:)),
+            name: UIApplication.didEnterBackgroundNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(applicationWillEnterForeground(_:)),
+            name: UIApplication.willEnterForegroundNotification,
+            object: nil
+        )
     }
     
     /// 移除通知监听
@@ -886,6 +1341,126 @@ class MaterialDetailViewController: BaseViewController {
         self.detailModel = updatedModel
         // 只更新收藏按钮状态，不重新加载图片
         updateFavoriteButton(with: updatedModel)
+    }
+    
+    // MARK: - Application State
+    
+    /// 应用进入后台
+    @objc private func applicationDidEnterBackground(_ notification: Notification) {
+        // 记录进入后台前的播放状态
+        if let player = videoPlayer {
+            wasPlayingBeforeBackground = (player.rate > 0.0)
+            if wasPlayingBeforeBackground {
+                player.pause()
+                KittenXLog("[MaterialDetailViewController] 应用进入后台，暂停视频播放")
+            }
+        }
+    }
+    
+    /// 应用回到前台
+    @objc private func applicationWillEnterForeground(_ notification: Notification) {
+        // 如果进入后台前正在播放，则恢复播放
+        if let player = videoPlayer, wasPlayingBeforeBackground, !videoContainer.isHidden {
+            // 延迟一点再恢复播放，确保应用完全激活
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                guard let self = self, let player = self.videoPlayer, !self.videoContainer.isHidden else { return }
+                player.play()
+                KittenXLog("[MaterialDetailViewController] 应用回到前台，恢复视频播放")
+            }
+        }
+        wasPlayingBeforeBackground = false
+    }
+    
+    // MARK: - Video Playback
+    
+    /// 准备视频显示
+    private func prepareVideoDisplay() {
+        guard let videoUrlString = currentVideoUrl, !videoUrlString.isEmpty else {
+            return
+        }
+        
+        // 清理旧的播放器
+        if let player = videoPlayer {
+            NotificationCenter.default.removeObserver(self, name: .AVPlayerItemDidPlayToEndTime, object: nil)
+            player.pause()
+            videoPlayer = nil
+        }
+        if let playerLayer = videoPlayerLayer {
+            playerLayer.removeFromSuperlayer()
+            videoPlayerLayer = nil
+        }
+        
+        // 创建AVPlayer
+        guard let videoURL = URL(string: videoUrlString) else {
+            KittenXError("[MaterialDetailViewController] 视频URL无效: \(videoUrlString)")
+            return
+        }
+        
+        let playerItem = AVPlayerItem(url: videoURL)
+        let player = AVPlayer(playerItem: playerItem)
+        self.videoPlayer = player
+        
+        // 创建AVPlayerLayer
+        let playerLayer = AVPlayerLayer(player: player)
+        playerLayer.videoGravity = .resizeAspectFill // centerCrop效果
+        videoContainer.layer.addSublayer(playerLayer)
+        self.videoPlayerLayer = playerLayer
+        
+        // 设置图层frame（在viewDidLayoutSubviews中更新）
+        view.setNeedsLayout()
+        
+        // 监听播放完成，实现循环播放
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(videoDidPlayToEnd(_:)),
+            name: .AVPlayerItemDidPlayToEndTime,
+            object: playerItem
+        )
+        
+        // 监听播放状态，当视频准备好后切换到视频显示
+        playerItem.addObserver(self, forKeyPath: "status", options: [.new], context: nil)
+        
+        // 延迟一点再开始播放，确保设置完成
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            guard let self = self, let player = self.videoPlayer, self.currentVideoUrl != nil else { return }
+            player.play()
+            KittenXLog("[MaterialDetailViewController] 视频开始播放: \(videoUrlString)")
+        }
+    }
+    
+    /// 监听播放状态变化
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
+        if keyPath == "status" {
+            guard let playerItem = object as? AVPlayerItem else { return }
+            
+            if playerItem.status == .readyToPlay {
+                // 视频准备好后，切换到视频显示
+                if !hasSwitchedToVideo {
+                    hasSwitchedToVideo = true
+                    materialImageView.isHidden = true
+                    videoContainer.isHidden = false
+                    KittenXLog("[MaterialDetailViewController] 切换到视频显示")
+                }
+                // 移除观察者
+                playerItem.removeObserver(self, forKeyPath: "status")
+            } else if playerItem.status == .failed {
+                KittenXError("[MaterialDetailViewController] 视频加载失败: \(playerItem.error?.localizedDescription ?? "未知错误")")
+                // 移除观察者
+                playerItem.removeObserver(self, forKeyPath: "status")
+            }
+        } else {
+            super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context)
+        }
+    }
+    
+    /// 视频播放完成，循环播放
+    @objc private func videoDidPlayToEnd(_ notification: Notification) {
+        if let player = videoPlayer {
+            // 重新开始播放（seekTo(0) + start()）
+            player.seek(to: .zero)
+            player.play()
+            KittenXLog("[MaterialDetailViewController] 视频循环播放")
+        }
     }
 }
 

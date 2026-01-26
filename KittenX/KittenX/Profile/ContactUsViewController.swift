@@ -140,7 +140,7 @@ class ContactUsViewController: BaseViewController {
         textView.textContainer.lineFragmentPadding = 0 // 去掉左右边距
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(textViewDidChange(_:)),
+            selector: #selector(textViewTextDidChange(_:)),
             name: UITextView.textDidChangeNotification,
             object: textView
         )
@@ -214,6 +214,7 @@ class ContactUsViewController: BaseViewController {
         super.viewDidLoad()
         setupUI()
         updateImageCountDisplay()
+        setupKeyboardDismiss()
     }
     
     override func viewDidAppear(_ animated: Bool) {
@@ -319,6 +320,22 @@ class ContactUsViewController: BaseViewController {
     private func updateImageCountDisplay() {
         let text = String(format: LocalString("上传图片(%@)"), "\(selectedImages.count)/\(kMaxImageCount)")
         uploadImageCountLabel.text = text
+    }
+    
+    /// 设置键盘收回
+    private func setupKeyboardDismiss() {
+        // 添加点击手势，点击空白区域收回键盘
+        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
+        tapGesture.cancelsTouchesInView = false // 不阻止其他控件的点击事件
+        view.addGestureRecognizer(tapGesture)
+        
+        // 设置UITextView的代理
+        descriptionTextView.delegate = self
+    }
+    
+    /// 收回键盘
+    @objc private func dismissKeyboard() {
+        view.endEditing(true)
     }
     
     // MARK: - Actions
@@ -530,7 +547,7 @@ class ContactUsViewController: BaseViewController {
     
     // MARK: - UITextView Notification
     
-    @objc private func textViewDidChange(_ notification: Notification) {
+    @objc private func textViewTextDidChange(_ notification: Notification) {
         placeholderLabel.isHidden = !descriptionTextView.text.isEmpty
     }
 }
@@ -592,6 +609,25 @@ extension ContactUsViewController: UICollectionViewDelegateFlowLayout {
             selectPhoto()
         }
         // 点击已选图片，不做处理（删除通过删除按钮）
+    }
+}
+
+// MARK: - UITextViewDelegate
+
+extension ContactUsViewController: UITextViewDelegate {
+    
+    func textViewDidBeginEditing(_ textView: UITextView) {
+        // 开始编辑时，滚动到可见区域
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let rect = textView.convert(textView.bounds, to: self.scrollView)
+            self.scrollView.scrollRectToVisible(rect, animated: true)
+        }
+    }
+    
+    func textViewDidChange(_ textView: UITextView) {
+        // 更新占位符显示状态
+        placeholderLabel.isHidden = !textView.text.isEmpty
     }
 }
 

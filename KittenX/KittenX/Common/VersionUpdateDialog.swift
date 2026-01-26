@@ -86,16 +86,17 @@ class VersionUpdateDialog: UIView {
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
         label.text = LocalString("发现新版本")
-        label.textColor = UIColor.hex(0x333333)
-        label.font = UIFont.bold(23)
+        label.textColor = UIColor.white
+        label.font = UIFont.bold(24)
         label.textAlignment = .center
+        label.numberOfLines = 2
         return label
     }()
     
     private lazy var contentTextView: UITextView = {
         let textView = UITextView()
         textView.backgroundColor = .clear
-        textView.textColor = UIColor.hex(0x333333)
+        textView.textColor = UIColor.white
         textView.font = UIFont.regular(15)
         textView.isEditable = false
         textView.isScrollEnabled = true
@@ -108,7 +109,7 @@ class VersionUpdateDialog: UIView {
         let button = GradientButton.button(title: LocalString("立即更新"))
         button.cornerRadius = 25.0
         button.buttonHeight = 48.0
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.setTitleColor(UIColor.white, for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.addTarget(self, action: #selector(updateButtonTapped), for: .touchUpInside)
         return button
@@ -117,12 +118,12 @@ class VersionUpdateDialog: UIView {
     private lazy var laterButton: UIButton = {
         let button = UIButton(type: .custom)
         button.setTitle(LocalString("以后再说"), for: .normal)
-        button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+        button.setTitleColor(UIColor.hex(0xEB1FFD), for: .normal)
         button.titleLabel?.font = UIFont.regular(16)
         button.backgroundColor = .clear
         button.layer.cornerRadius = 25.0
         button.layer.borderWidth = 1.0
-        button.layer.borderColor = UIColor.hex(0x0AEA6F).cgColor
+        button.layer.borderColor = UIColor.hex(0xEB1FFD).cgColor
         button.addTarget(self, action: #selector(laterButtonTapped), for: .touchUpInside)
         return button
     }()
@@ -218,46 +219,49 @@ class VersionUpdateDialog: UIView {
             backgroundView.addGestureRecognizer(tap)
         }
         
-        // 内容容器（335dp × 445dp）
+        // 背景图片
+        addSubview(backgroundImageView)
+        backgroundImageView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.width.equalTo(340)
+            make.height.equalTo(380)
+        }
+        
+        // 内容容器（与图片view一样大小）
         addSubview(containerView)
         containerView.snp.makeConstraints { make in
-            make.center.equalToSuperview()
-            make.width.equalTo(335)
-            make.height.equalTo(445)
+            make.edges.equalTo(backgroundImageView)
         }
         
-        // 背景图片
-        containerView.addSubview(backgroundImageView)
-        backgroundImageView.snp.makeConstraints { make in
-            make.edges.equalToSuperview()
-        }
-        
-        // 内容区域（paddingHorizontal 20dp，paddingTop 107dp，paddingBottom 20dp）
+        // 内容区域（与图片view一样大小）
         let contentView = UIView()
         containerView.addSubview(contentView)
         contentView.snp.makeConstraints { make in
-            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 107, left: 20, bottom: 20, right: 20))
+            make.edges.equalToSuperview()
         }
         
         // 标题
         contentView.addSubview(titleLabel)
         titleLabel.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(25)
-            make.left.right.equalToSuperview()
+            make.top.equalToSuperview().offset(52)
+            make.left.equalToSuperview().offset(42)
+            make.width.equalTo(150)
         }
         
         // 稍后提醒按钮
         contentView.addSubview(laterButton)
         laterButton.snp.makeConstraints { make in
-            make.left.right.equalToSuperview()
+            make.left.equalToSuperview().offset(43)
+            make.width.equalTo(225)
             make.height.equalTo(48)
-            make.bottom.equalToSuperview()
+            make.bottom.equalToSuperview().offset(-25)
         }
         
         // 更新按钮
         contentView.addSubview(updateButton)
         updateButton.snp.makeConstraints { make in
-            make.left.right.equalToSuperview()
+            make.left.equalToSuperview().offset(43)
+            make.width.equalTo(225)
             make.height.equalTo(48)
             make.bottom.equalTo(laterButton.snp.top).offset(-15)
         }
@@ -265,9 +269,9 @@ class VersionUpdateDialog: UIView {
         // 更新内容
         contentView.addSubview(contentTextView)
         contentTextView.snp.makeConstraints { make in
-            make.top.equalTo(titleLabel.snp.bottom).offset(30)
-            make.left.equalToSuperview().offset(30)
-            make.right.equalToSuperview().offset(-30)
+            make.top.equalTo(titleLabel.snp.bottom).offset(29)
+            make.left.equalToSuperview().offset(44)
+            make.right.equalToSuperview().offset(-44)
             make.bottom.equalTo(updateButton.snp.top).offset(-15)
         }
         

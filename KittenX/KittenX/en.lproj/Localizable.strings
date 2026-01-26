@@ -126,6 +126,7 @@
 "素材ID无效" = "Invalid Material ID";
 "仅VIP可用" = "VIP Only";
 "此素材仅VIP用户可用，是否前往订阅？" = "This material is only available for VIP users. Would you like to subscribe?";
+"前往订阅" = "Go to Subscribe";
 "去订阅" = "Subscribe";
 "URL无效" = "Invalid URL";
 "保存中..." = "Saving...";
@@ -138,6 +139,7 @@
 "确定要删除这个素材吗？" = "Are you sure you want to delete this material?";
 "删除失败：素材信息无效" = "Delete Failed: Invalid Material Information";
 "删除失败" = "Delete Failed";
+"生成(%d金币)" = "Generate(%d Coins)";
 "生成(%ld金币)" = "Generate(%ld Coins)";
 
 // MARK: - Recharge Page
@@ -154,6 +156,8 @@
 "上传" = "Upload";
 "使用单人正脸照片" = "Use a single-person photo";
 "确保清晰、正面、无遮挡" = "Use a clear and front-facing photo";
+"使用一张单人照片" = "Use a single-person photo";
+"使用一张正面且清晰的照片" = "Use a clear and front-facing photo";
 "使用一张单人照片\n使用一张正面且清晰的照片" = "Use a single-person photo\nUse a clear and front-facing photo";
 "免责声明" = "Disclaimer";
 "请上传您自己的照片。如果您使用他人的照片，请先获得他们的明确许可。上传失败可能违反他们的隐私，并可能导致法律责任。感谢您的合作！" = "Please upload your own photos. If you use someone else's photos, please obtain their explicit permission first. Uploading without permission may violate their privacy and may result in legal liability. Thank you for your cooperation!";
@@ -175,7 +179,7 @@
 "上传素材" = "Upload Material";
 "创建灵感中..." = "Creating inspiration...";
 "灵感创建中..." = "Creating inspiration...";
-"开通会员加速生成" = "Subscribe to Speed Up Generation";
+"开通会员加速生成" = "Activate VIP to speed up";
 "列入后台" = "Move to Background";
 "当前队列号：%ld，请等待" = "Current queue number: %ld, Please wait";
 "进行中... %ld%%" = "Processing... %ld%%";
@@ -278,8 +282,8 @@
 "登录中..." = "Logging in...";
 "登录响应格式错误" = "Login response format error";
 "提示" = "Tip";
-"如果你登录，即表示你同意用" = "By logging in, you agree to the";
-"和" = "and";
+"如果你登录，即表示你同意用" = "If you log in , it means you agree to the ";
+"和" = " and ";
 "用户协议链接暂不可用" = "User agreement link is temporarily unavailable";
 "隐私政策链接暂不可用" = "Privacy policy link is temporarily unavailable";
 "快速登录" = "Quick Login";

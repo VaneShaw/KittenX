@@ -73,6 +73,11 @@ class LanguageManager {
             return
         }
         
+        // 在DEBUG模式下，切换语言时清除缓存以确保使用最新翻译
+        #if DEBUG
+        LocalizationFileManager.shared.clearTranslationCache()
+        #endif
+        
         currentLanguage = language
         
         // 更新语言代码和名称
@@ -164,8 +169,19 @@ class LanguageManager {
     ///   - language: 语言类型
     /// - Returns: 本地化字符串
     private func getLocalizedString(forKey key: String, language: LanguageType) -> String {
-        // 首先尝试从缓存获取
         let fileManager = LocalizationFileManager.shared
+        
+        // 在DEBUG模式下，优先从文件加载以确保使用最新翻译
+        #if DEBUG
+        // 直接从文件加载，不使用缓存
+        let fileTranslations = fileManager.loadTranslationsFromFile(for: language)
+        if let translation = fileTranslations[key] {
+            // 更新缓存
+            fileManager.cacheTranslations(fileTranslations, for: language)
+            return translation
+        }
+        #else
+        // 首先尝试从缓存获取
         if let cachedTranslations = fileManager.getCachedTranslations(for: language),
            let translation = cachedTranslations[key] {
             return translation
@@ -178,6 +194,7 @@ class LanguageManager {
             fileManager.cacheTranslations(fileTranslations, for: language)
             return translation
         }
+        #endif
         
         // 如果找不到翻译，直接返回 key 本身
         return key

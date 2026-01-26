@@ -114,10 +114,15 @@ class GradientButton: UIButton {
     // MARK: - Update
     
     private func updateGradientColors() {
-        // 确保至少有一个颜色
-        guard !gradientColors.isEmpty else {
+        // 如果渐变颜色数组为空，隐藏渐变层，使用backgroundColor
+        if gradientColors.isEmpty {
+            gradientLayer.isHidden = true
             return
         }
+        
+        // 显示渐变层
+        gradientLayer.isHidden = false
+        
         // 将颜色数组转换为 CGColor 数组
         gradientLayer.colors = gradientColors.map { $0.cgColor }
         // 设置渐变位置（均匀分布）

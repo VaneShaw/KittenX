@@ -551,7 +551,6 @@ class UploadMaterialViewController: BaseViewController {
                             uploadedImagePath: self.selectedImagePath,
                             templateImageUrl: self.templateImageUrl
                         )
-                        uploadingVC.hidesBottomBarWhenPushed = true
                         self.navigationController?.pushViewController(uploadingVC, animated: true)
                     } else {
                         SVProgressHUD.showError(withStatus: LocalString("提交生成任务失败"))
@@ -633,7 +632,6 @@ extension UploadMaterialViewController: UploadHistoryDialogDelegate {
                             uploadedImagePath: imagePathForDisplay,
                             templateImageUrl: self.templateImageUrl
                         )
-                        uploadingVC.hidesBottomBarWhenPushed = true
                         self.navigationController?.pushViewController(uploadingVC, animated: true)
                     } else {
                         SVProgressHUD.showError(withStatus: LocalString("提交生成任务失败"))
