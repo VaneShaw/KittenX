@@ -256,6 +256,9 @@ class ProfileViewController: UIViewController {
     /// 标记是否从充值页面返回
     private var shouldCheckPaymentAfterRecharge: Bool = false
     
+    /// 订阅按钮宽度约束
+    private var subscribeButtonWidthConstraint: Constraint?
+    
     // MARK: - Lifecycle
     
     override func viewDidLoad() {
@@ -416,7 +419,7 @@ class ProfileViewController: UIViewController {
             make.centerX.equalTo(logoImageView)
             make.top.equalTo(logoImageView.snp.bottom).offset(15)
             make.height.equalTo(28)
-            make.width.equalTo(100)
+            subscribeButtonWidthConstraint = make.width.equalTo(100).constraint
         }
         
         // 金币区域
@@ -603,16 +606,98 @@ class ProfileViewController: UIViewController {
             subscribeButton.gradientStartColor = UIColor.hex(0xF76E8C)
             subscribeButton.gradientEndColor = UIColor.hex(0xFABDA9)
             subscribeButton.layer.cornerRadius = 14
+            subscribeButton.backgroundColor = .clear
+            subscribeButton.setBackgroundImage(nil, for: .normal)
+            subscribeButton.isHidden = false
             return
         }
         
-        // 根据VIP状态更新UI
-        if userInfo.isVipUser && !userInfo.isVipExpired {
-            // VIP用户，隐藏订阅按钮或显示VIP标识
-            subscribeButton.isHidden = true
-        } else {
-            // 非VIP用户，显示订阅按钮
+        // 根据VIP状态更新UI（对齐OC版本：isVip && vipEndTime && vipEndTime > 0）
+        let isVip = userInfo.isVipUser
+        let vipEndTime = userInfo.vipEndTime
+        
+        if isVip, let vipEndTime = vipEndTime, vipEndTime > 0 {
+            // VIP用户，显示VIP有效期
+            let formattedDate = formatVipEndTime(vipEndTime)
+            let title = String(format: LocalString("有效期至: %@"), formattedDate)
+            subscribeButton.setTitle(title, for: .normal)
+            subscribeButton.setTitleColor(.white, for: .normal)
+            subscribeButton.titleLabel?.font = UIFont.regular(14)
+            // 隐藏渐变层，使用白色30%不透明度背景
+            subscribeButton.gradientColors = []
+            subscribeButton.backgroundColor = UIColor.white.withAlphaComponent(0.3) // #FFFFFF 30%不透明度
+            subscribeButton.setBackgroundImage(nil, for: .normal)
             subscribeButton.isHidden = false
+            
+            // 更新按钮宽度：按文案长度左右各空15自适应
+            // 先设置title和font，然后计算文本宽度
+            subscribeButton.layoutIfNeeded() // 确保titleLabel已更新
+            if let titleText = subscribeButton.title(for: .normal) {
+                let font = UIFont.regular(14)
+                let attributes = [NSAttributedString.Key.font: font]
+                let textSize = (titleText as NSString).boundingRect(
+                    with: CGSize(width: CGFloat.greatestFiniteMagnitude, height: 28),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading],
+                    attributes: attributes,
+                    context: nil
+                ).size
+                let buttonWidth = ceil(textSize.width) + 30 // 左右各15，共30，使用ceil向上取整
+                subscribeButtonWidthConstraint?.update(offset: buttonWidth)
+            }
+        } else {
+            // 非VIP用户，显示订阅按钮（渐变背景）
+            subscribeButton.setTitle(LocalString("订阅"), for: .normal)
+            subscribeButton.setTitleColor(.white, for: .normal)
+            subscribeButton.titleLabel?.font = UIFont.bold(17)
+            // 恢复渐变背景
+            subscribeButton.gradientStartColor = UIColor.hex(0xF76E8C)
+            subscribeButton.gradientEndColor = UIColor.hex(0xFABDA9)
+            subscribeButton.layer.cornerRadius = 14
+            subscribeButton.backgroundColor = .clear
+            subscribeButton.setBackgroundImage(nil, for: .normal)
+            subscribeButton.isHidden = false
+            
+            // 恢复按钮宽度为固定100
+            subscribeButtonWidthConstraint?.update(offset: 100)
+        }
+    }
+    
+    /// 格式化VIP截止时间
+    /// - Parameter vipEndTime: VIP截止时间（格式：yyyyMMdd，如20261029）
+    /// - Returns: 格式化后的日期字符串
+    private func formatVipEndTime(_ vipEndTime: Int) -> String {
+        // 后端返回形如 20261029（yyyyMMdd）
+        let year = vipEndTime / 10000
+        let month = (vipEndTime % 10000) / 100
+        let day = vipEndTime % 100
+        
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        
+        let calendar = Calendar.current
+        if let date = calendar.date(from: components) {
+            let formatter = DateFormatter()
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .none
+            
+            // 使用应用当前语言设置，而不是系统语言（对齐OC版本）
+            let languageCode = LanguageManager.shared.currentLanguageCode
+            let appLocale = Locale(identifier: languageCode)
+            formatter.locale = appLocale
+            
+            return formatter.string(from: date)
+        } else {
+            // 兜底处理
+            let raw = String(vipEndTime)
+            if raw.count == 8 {
+                let y = String(raw.prefix(4))
+                let m = String(raw.dropFirst(4).prefix(2))
+                let d = String(raw.dropFirst(6).prefix(2))
+                return "\(y)-\(m)-\(d)"
+            }
+            return raw
         }
     }
     

@@ -50,18 +50,30 @@ class UploadHistoryItem: NSObject, NSCoding {
 }
 
 /// 上传历史记录管理器
-/// 用于管理用户上传图片的历史记录缓存（本地存储，最多3条）
+/// 用于管理用户上传图片的历史记录缓存（本地存储，最多3条，按账号存储）
 class UploadHistoryManager {
     
     /// 单例实例
     static let shared = UploadHistoryManager()
     
-    /// UserDefaults Key
-    private let kUploadHistoryCacheKey = "KittenXUploadHistoryCache"
+    /// UserDefaults Key前缀
+    private let kUploadHistoryCacheKeyPrefix = "KittenXUploadHistoryCache_"
     /// 最多保存3条历史记录
     private let kMaxHistoryCount = 3
     
     private init() {}
+    
+    /// 获取当前账号的历史记录Key
+    /// - Returns: 历史记录Key，如果未登录返回空字符串
+    private func getHistoryKeyForCurrentUser() -> String {
+        let userId = UserInfoManager.shared.getUserId()
+        guard userId > 0 else {
+            // 未登录时返回空字符串，表示无法存储历史记录
+            KittenXLog("[UploadHistoryManager] 用户未登录，无法获取历史记录Key")
+            return ""
+        }
+        return "\(kUploadHistoryCacheKeyPrefix)\(userId)"
+    }
     
     /// 添加新的上传记录
     /// - Parameters:
@@ -73,6 +85,7 @@ class UploadHistoryManager {
             return
         }
         
+        // 获取当前账号的历史记录
         var historyList = getUploadHistoryList()
         
         // 检查是否已存在相同的记录（根据Uri判断）
@@ -91,7 +104,7 @@ class UploadHistoryManager {
             historyList = Array(historyList.prefix(kMaxHistoryCount))
         }
         
-        // 保存到本地
+        // 保存到当前账号的历史记录
         saveHistoryList(historyList)
     }
     
@@ -102,17 +115,26 @@ class UploadHistoryManager {
             return
         }
         
+        // 获取当前账号的历史记录
         var historyList = getUploadHistoryList()
         historyList.removeAll { $0.imageUri == imageUri }
         
+        // 保存到当前账号的历史记录
         saveHistoryList(historyList)
     }
     
-    /// 获取上传历史记录列表
+    /// 获取上传历史记录列表（当前账号）
     /// - Returns: 历史记录列表
     func getUploadHistoryList() -> [UploadHistoryItem] {
-        guard let historyData = UserDefaults.standard.data(forKey: kUploadHistoryCacheKey) else {
+        let historyKey = getHistoryKeyForCurrentUser()
+        guard !historyKey.isEmpty else {
+            // 未登录，返回空数组
             return []
+        }
+        
+        guard let historyData = UserDefaults.standard.data(forKey: historyKey) else {
+            // 如果没有找到当前账号的历史记录，尝试兼容旧格式（全局历史记录）
+            return getLegacyHistoryList()
         }
         
         // 使用 NSKeyedUnarchiver 解档
@@ -139,6 +161,53 @@ class UploadHistoryManager {
         return historyArray
     }
     
+    /// 获取旧格式的历史记录（兼容性处理）
+    /// - Returns: 历史记录列表
+    private func getLegacyHistoryList() -> [UploadHistoryItem] {
+        let legacyKey = "KittenXUploadHistoryCache"
+        guard let historyData = UserDefaults.standard.data(forKey: legacyKey) else {
+            return []
+        }
+        
+        // 使用 NSKeyedUnarchiver 解档
+        guard let historyArray = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(historyData) as? [UploadHistoryItem] else {
+            // 兼容旧格式（字典数组）
+            if let dictArray = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(historyData) as? [[String: Any]] {
+                var result: [UploadHistoryItem] = []
+                for dict in dictArray {
+                    let item = UploadHistoryItem(
+                        imageUri: dict["imageUri"] as? String ?? "",
+                        awsRelativePath: dict["awsRelativePath"] as? String ?? "",
+                        awsFullPath: dict["awsFullPath"] as? String ?? ""
+                    )
+                    if let uploadTime = dict["uploadTime"] as? TimeInterval {
+                        item.uploadTime = uploadTime
+                    }
+                    result.append(item)
+                }
+                // 如果找到旧格式的历史记录，迁移到当前账号
+                if !result.isEmpty {
+                    saveHistoryList(result)
+                    // 清除旧格式的历史记录
+                    UserDefaults.standard.removeObject(forKey: legacyKey)
+                    UserDefaults.standard.synchronize()
+                }
+                return result
+            }
+            return []
+        }
+        
+        // 如果找到旧格式的历史记录，迁移到当前账号
+        if !historyArray.isEmpty {
+            saveHistoryList(historyArray)
+            // 清除旧格式的历史记录
+            UserDefaults.standard.removeObject(forKey: legacyKey)
+            UserDefaults.standard.synchronize()
+        }
+        
+        return historyArray
+    }
+    
     /// 获取最新的历史记录
     /// - Returns: 最新的历史记录，如果没有则返回nil
     func getLatestHistoryItem() -> UploadHistoryItem? {
@@ -153,23 +222,58 @@ class UploadHistoryManager {
         return getUploadHistoryList().count > 0
     }
     
-    /// 清空所有历史记录
+    /// 清空当前账号的历史记录
     func clearAllHistory() {
-        UserDefaults.standard.removeObject(forKey: kUploadHistoryCacheKey)
+        let historyKey = getHistoryKeyForCurrentUser()
+        guard !historyKey.isEmpty else {
+            // 未登录，无需清除
+            return
+        }
+        
+        UserDefaults.standard.removeObject(forKey: historyKey)
         UserDefaults.standard.synchronize()
+        KittenXLog("清除当前账号的历史记录成功，账号ID: \(UserInfoManager.shared.getUserId())")
+    }
+    
+    /// 清空所有账号的历史记录（用于清理所有数据）
+    func clearAllUsersHistory() {
+        // 获取所有UserDefaults的key
+        let defaults = UserDefaults.standard
+        let allKeys = defaults.dictionaryRepresentation().keys
+        
+        // 找出所有历史记录的key
+        let historyKeys = allKeys.filter { $0.hasPrefix(kUploadHistoryCacheKeyPrefix) }
+        
+        // 删除所有历史记录
+        for key in historyKeys {
+            defaults.removeObject(forKey: key)
+        }
+        
+        // 同时清除旧格式的历史记录（兼容性处理）
+        defaults.removeObject(forKey: "KittenXUploadHistoryCache")
+        
+        defaults.synchronize()
+        KittenXLog("清除所有账号的历史记录成功，共清除 \(historyKeys.count) 个账号的历史记录")
     }
     
     // MARK: - Private Methods
     
-    /// 保存历史记录列表
+    /// 保存历史记录列表（保存到当前账号）
     /// - Parameter historyList: 历史记录列表
     private func saveHistoryList(_ historyList: [UploadHistoryItem]) {
+        let historyKey = getHistoryKeyForCurrentUser()
+        guard !historyKey.isEmpty else {
+            // 未登录，无法保存历史记录
+            KittenXLog("[UploadHistoryManager] 用户未登录，无法保存历史记录")
+            return
+        }
+        
         // 使用 NSKeyedArchiver 归档
         let historyData = try? NSKeyedArchiver.archivedData(withRootObject: historyList, requiringSecureCoding: false)
-        UserDefaults.standard.set(historyData, forKey: kUploadHistoryCacheKey)
+        UserDefaults.standard.set(historyData, forKey: historyKey)
         UserDefaults.standard.synchronize()
         
-        KittenXLog("保存历史记录成功，数量: \(historyList.count)")
+        KittenXLog("保存历史记录成功，数量: \(historyList.count)，账号ID: \(UserInfoManager.shared.getUserId())")
     }
 }
 

@@ -130,11 +130,31 @@ struct UserInfoModel: Codable, BaseModelProtocol {
     
     /// VIP是否过期
     var isVipExpired: Bool {
-        guard let vipEndTime = vipEndTime else {
+        guard let vipEndTime = vipEndTime, vipEndTime > 0 else {
             return true
         }
-        let currentTime = Int(Date().timeIntervalSince1970)
-        return currentTime > vipEndTime
+        
+        // vipEndTime格式：yyyyMMdd（如20261029）
+        let year = vipEndTime / 10000
+        let month = (vipEndTime % 10000) / 100
+        let day = vipEndTime % 100
+        
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        
+        let calendar = Calendar.current
+        guard let endDate = calendar.date(from: components) else {
+            return true
+        }
+        
+        // 获取当前日期的开始时间（00:00:00）
+        let today = calendar.startOfDay(for: Date())
+        let endDateStart = calendar.startOfDay(for: endDate)
+        
+        // 如果结束日期大于等于今天，说明未过期
+        return endDateStart < today
     }
     
     /// 验证方法

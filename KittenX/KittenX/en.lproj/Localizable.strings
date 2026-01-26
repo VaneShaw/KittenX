@@ -280,7 +280,11 @@
 "请输入账号" = "Please enter your account";
 "请输入密码" = "Please enter your password";
 "登录中..." = "Logging in...";
+"登录中" = "Logging in";
+"登录成功" = "Login successful";
+"登录失败" = "Login failed";
 "登录响应格式错误" = "Login response format error";
+"获取登录配置失败，请稍后重试" = "Failed to get login configuration, please try again later";
 "提示" = "Tip";
 "如果你登录，即表示你同意用" = "If you log in , it means you agree to the ";
 "和" = " and ";

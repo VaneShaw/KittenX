@@ -571,7 +571,7 @@ class LoginViewController: UIViewController {
         
         guard let salt = loginImeiSalt, !salt.isEmpty else {
             SVProgressHUD.dismiss()
-            SVProgressHUD.showError(withStatus: "获取登录配置失败，请稍后重试")
+            SVProgressHUD.showError(withStatus: LocalString("获取登录配置失败，请稍后重试"))
             return
         }
         

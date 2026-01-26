@@ -218,6 +218,7 @@ class UserManager {
     
     /// 用户登出
     /// 清除所有用户信息和token，并清除网络认证
+    /// 注意：不清除上传历史记录，因为历史记录已按账号存储，用户重新登录时会自动显示对应账号的历史记录
     func logout() {
         // 清除token
         clearUserToken()
@@ -227,6 +228,8 @@ class UserManager {
         
         // 清除用户详细信息
         UserInfoManager.shared.clearUserInfo()
+        
+        // 注意：不清除上传历史记录，历史记录已按账号存储，切换账号时会自动显示对应账号的历史记录
         
         // 清除网络认证
         NetworkManager.shared.clearAuth()

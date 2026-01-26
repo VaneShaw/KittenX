@@ -98,7 +98,7 @@ class MaterialDetailViewController: BaseViewController {
     lazy var favoriteButton: UIButton = {
         let button = UIButton(type: .custom)
         button.backgroundColor = UIColor.black.withAlphaComponent(0.5) // like_count_bg: #80000000
-        button.layer.cornerRadius = 10.0 // dp_10 = 10dp
+        button.layer.cornerRadius = 25.0 // 圆角25
         button.layer.masksToBounds = true
         button.setTitleColor(.white, for: .normal)
         button.titleLabel?.font = UIFont.bold(FontSize.size14) // 14sp, bold
@@ -328,7 +328,7 @@ class MaterialDetailViewController: BaseViewController {
         moreButton.snp.makeConstraints { make in
             make.centerY.equalTo(customBackButton)
             make.right.equalToSuperview().offset(-20)
-            make.width.height.equalTo(22) // 标准导航栏按钮尺寸
+            make.width.height.equalTo(45) // 大小45*45
         }
         
         // 添加底部容器
@@ -352,7 +352,7 @@ class MaterialDetailViewController: BaseViewController {
         favoriteButton.snp.makeConstraints { make in
             make.left.right.equalTo(bottomContainer).inset(30) // marginHorizontal 30dp
             make.bottom.equalTo(generateButton.snp.top).offset(-20) // marginBottom 20dp（相对于生成按钮）
-            make.height.equalTo(48) // dp_48 = 48dp
+            make.height.equalTo(50) // 高度50
         }
         
         // 添加保存到相册按钮（在底部容器中，生成详情模式显示）
@@ -851,9 +851,12 @@ class MaterialDetailViewController: BaseViewController {
         
         let cancelAction = UIAlertAction(title: LocalString("取消"), style: .cancel, handler: nil)
         let confirmAction = UIAlertAction(title: LocalString("前往订阅"), style: .default) { [weak self] _ in
-            let vc = SubscriptionViewController()
-            vc.hidesBottomBarWhenPushed = true
-            self?.navigationController?.pushViewController(vc, animated: true)
+            // 切换到第三个tab（订阅页面，索引2）
+            if let tabBarController = self?.tabBarController,
+               let viewControllers = tabBarController.viewControllers,
+               viewControllers.count > 2 {
+                tabBarController.selectedIndex = 2 // 第三个tab索引为2
+            }
         }
         
         alert.addAction(cancelAction)

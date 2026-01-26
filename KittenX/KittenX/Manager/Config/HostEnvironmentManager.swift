@@ -97,6 +97,9 @@ class HostEnvironmentManager {
         UserDefaults.standard.set(environment.rawValue, forKey: kHostEnvironmentKey)
         UserDefaults.standard.synchronize()
         
+        // 切换环境时清除配置缓存，避免使用旧环境的配置（如版本升级提醒）
+        AppConfigManager.shared.clearConfigCache()
+        
         NotificationCenter.default.post(name: .hostEnvironmentDidChange, object: nil)
     }
     
