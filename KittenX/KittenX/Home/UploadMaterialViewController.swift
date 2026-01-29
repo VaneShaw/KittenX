@@ -512,9 +512,15 @@ class UploadMaterialViewController: BaseViewController {
             failure: { [weak self] error in
                 guard let self = self else { return }
                 DispatchQueue.main.async {
+                    SVProgressHUD.dismiss()
                     // 上传失败（uploadToS3的onError回调）
-                    // 错误提示由 NetworkManager 自动显示
+                    // 错误提示由 NetworkManager 自动显示，但这里确保错误被记录和显示
                     KittenXError("图片上传失败: \(error.localizedDescription)")
+                    // 确保错误信息已显示（NetworkManager会自动显示，这里作为备用）
+                    if let nsError = error as NSError? {
+                        let errorMessage = nsError.localizedDescription.isEmpty ? LocalString("图片上传失败，请重试") : nsError.localizedDescription
+                        SVProgressHUD.showError(withStatus: errorMessage)
+                    }
                 }
             }
         )
@@ -535,6 +541,10 @@ class UploadMaterialViewController: BaseViewController {
                 
                 guard let dict = responseObject as? [String: Any],
                       let code = dict["code"] as? Int else {
+                    // 响应格式错误，显示错误提示
+                    let errorMessage = LocalString("服务器响应格式错误，请稍后重试")
+                    SVProgressHUD.showError(withStatus: errorMessage)
+                    KittenXError("生成接口响应格式错误: \(responseObject)")
                     return
                 }
                 
@@ -553,20 +563,31 @@ class UploadMaterialViewController: BaseViewController {
                         )
                         self.navigationController?.pushViewController(uploadingVC, animated: true)
                     } else {
-                        SVProgressHUD.showError(withStatus: LocalString("提交生成任务失败"))
+                        // createIds为空或格式错误
+                        let errorMessage = LocalString("提交生成任务失败，请重试")
+                        SVProgressHUD.showError(withStatus: errorMessage)
+                        KittenXError("生成接口返回的createIds为空或格式错误: \(dict)")
                     }
                 } else {
-                    // 显示promptType
+                    // 显示promptType或message
                     let promptType = dict["promptType"] as? String
-                    let errorMessage = promptType ?? (dict["message"] as? String) ?? LocalString("提交生成任务失败")
+                    let message = dict["message"] as? String
+                    let errorMessage = promptType ?? message ?? LocalString("提交生成任务失败，请重试")
                     SVProgressHUD.showError(withStatus: errorMessage)
+                    KittenXError("生成接口返回错误，code: \(code), message: \(message ?? ""), promptType: \(promptType ?? "")")
                 }
             }
         }, failure: { [weak self] error in
             guard let self = self else { return }
             DispatchQueue.main.async {
-                // 错误提示由 NetworkManager 自动显示
+                SVProgressHUD.dismiss()
+                // 错误提示由 NetworkManager 自动显示，但这里确保错误被记录
                 KittenXError("提交生成任务失败: \(error.localizedDescription)")
+                // 确保错误信息已显示（NetworkManager会自动显示，这里作为备用）
+                if let nsError = error as NSError? {
+                    let errorMessage = nsError.localizedDescription.isEmpty ? LocalString("网络请求失败，请检查网络连接后重试") : nsError.localizedDescription
+                    SVProgressHUD.showError(withStatus: errorMessage)
+                }
             }
         })
     }
@@ -602,6 +623,10 @@ extension UploadMaterialViewController: UploadHistoryDialogDelegate {
             DispatchQueue.main.async {
                 guard let dict = responseObject as? [String: Any],
                       let code = dict["code"] as? Int else {
+                    // 响应格式错误，显示错误提示
+                    let errorMessage = LocalString("服务器响应格式错误，请稍后重试")
+                    SVProgressHUD.showError(withStatus: errorMessage)
+                    KittenXError("从历史记录生成接口响应格式错误: \(responseObject)")
                     return
                 }
                 
@@ -634,19 +659,30 @@ extension UploadMaterialViewController: UploadHistoryDialogDelegate {
                         )
                         self.navigationController?.pushViewController(uploadingVC, animated: true)
                     } else {
-                        SVProgressHUD.showError(withStatus: LocalString("提交生成任务失败"))
+                        // createIds为空或格式错误
+                        let errorMessage = LocalString("提交生成任务失败，请重试")
+                        SVProgressHUD.showError(withStatus: errorMessage)
+                        KittenXError("从历史记录生成接口返回的createIds为空或格式错误: \(dict)")
                     }
                 } else {
                     let promptType = dict["promptType"] as? String
-                    let errorMessage = promptType ?? (dict["message"] as? String) ?? LocalString("提交生成任务失败")
+                    let message = dict["message"] as? String
+                    let errorMessage = promptType ?? message ?? LocalString("提交生成任务失败，请重试")
                     SVProgressHUD.showError(withStatus: errorMessage)
+                    KittenXError("从历史记录生成接口返回错误，code: \(code), message: \(message ?? ""), promptType: \(promptType ?? "")")
                 }
             }
         }, failure: { [weak self] error in
             guard let self = self else { return }
             DispatchQueue.main.async {
-                // 错误提示由 NetworkManager 自动显示
-                KittenXError("提交生成任务失败: \(error.localizedDescription)")
+                SVProgressHUD.dismiss()
+                // 错误提示由 NetworkManager 自动显示，但这里确保错误被记录
+                KittenXError("从历史记录生成任务失败: \(error.localizedDescription)")
+                // 确保错误信息已显示（NetworkManager会自动显示，这里作为备用）
+                if let nsError = error as NSError? {
+                    let errorMessage = nsError.localizedDescription.isEmpty ? LocalString("网络请求失败，请检查网络连接后重试") : nsError.localizedDescription
+                    SVProgressHUD.showError(withStatus: errorMessage)
+                }
             }
         })
     }

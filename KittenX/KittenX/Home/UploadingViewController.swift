@@ -327,12 +327,14 @@ class UploadingViewController: BaseViewController {
     
     private func setupUI() {
         // 标题栏（高度60dp，marginTop 30dp，paddingHorizontal 16dp，文字18sp bold，居中）
+        // iPad上增加顶部间距
+        let topMargin: CGFloat = Device.isiPad ? 50 : 30
         let titleBar = UIView()
         titleBar.backgroundColor = .clear
         view.addSubview(titleBar)
         
         titleBar.snp.makeConstraints { make in
-            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(30)
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(topMargin)
             make.left.right.equalToSuperview()
             make.height.equalTo(60)
         }
@@ -344,6 +346,9 @@ class UploadingViewController: BaseViewController {
         }
         
         // 主要内容区域（marginTop 60dp，paddingHorizontal 20dp，paddingTop 40dp）
+        // iPad上增加左右边距，使内容居中显示
+        let horizontalPadding: CGFloat = Device.isiPad ? 60 : 20
+        let topPadding: CGFloat = Device.isiPad ? 60 : 40
         let contentView = UIView()
         view.addSubview(contentView)
         
@@ -353,13 +358,26 @@ class UploadingViewController: BaseViewController {
         }
         
         // 三个图片区域（水平排列，居中）
+        // iPad上限制最大宽度，使内容居中
         let imagesContainer = UIView()
         contentView.addSubview(imagesContainer)
         
-        imagesContainer.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(40) // paddingTop 40dp
-            make.left.right.equalToSuperview().inset(UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)) // paddingHorizontal 20dp
-            make.height.greaterThanOrEqualTo(260) // 至少260dp高度（右边图片高度）
+        if Device.isiPad {
+            // iPad上限制最大宽度并居中
+            imagesContainer.snp.makeConstraints { make in
+                make.top.equalToSuperview().offset(topPadding)
+                make.centerX.equalToSuperview()
+                make.width.lessThanOrEqualTo(600) // 限制最大宽度
+                make.left.greaterThanOrEqualToSuperview().offset(horizontalPadding)
+                make.right.lessThanOrEqualToSuperview().offset(-horizontalPadding)
+                make.height.greaterThanOrEqualTo(260)
+            }
+        } else {
+            imagesContainer.snp.makeConstraints { make in
+                make.top.equalToSuperview().offset(topPadding)
+                make.left.right.equalToSuperview().inset(UIEdgeInsets(top: 0, left: horizontalPadding, bottom: 0, right: horizontalPadding))
+                make.height.greaterThanOrEqualTo(260)
+            }
         }
         
         // 上传的图片（左侧，100x100dp，marginStart 15dp，marginEnd 5dp，背景bg_image_rounded）
@@ -428,12 +446,26 @@ class UploadingViewController: BaseViewController {
         progressStepsContainer.isHidden = true
         
         // 进度条（CustomProgressBar，高度4dp，marginHorizontal 50dp，marginTop 80dp）
+        // iPad上增加左右边距
+        let progressHorizontalMargin: CGFloat = Device.isiPad ? 100 : 50
         contentView.addSubview(progressView)
         
-        progressView.snp.makeConstraints { make in
-            make.top.equalTo(imagesContainer.snp.bottom).offset(80) // marginTop 80dp（原来是从progressStepsContainer底部+24）
-            make.left.right.equalToSuperview().inset(UIEdgeInsets(top: 0, left: 50, bottom: 0, right: 50)) // marginHorizontal 50dp
-            make.height.equalTo(4) // 高度4
+        if Device.isiPad {
+            // iPad上限制最大宽度并居中
+            progressView.snp.makeConstraints { make in
+                make.top.equalTo(imagesContainer.snp.bottom).offset(80)
+                make.centerX.equalToSuperview()
+                make.width.lessThanOrEqualTo(500) // 限制最大宽度
+                make.left.greaterThanOrEqualToSuperview().offset(progressHorizontalMargin)
+                make.right.lessThanOrEqualToSuperview().offset(-progressHorizontalMargin)
+                make.height.equalTo(4)
+            }
+        } else {
+            progressView.snp.makeConstraints { make in
+                make.top.equalTo(imagesContainer.snp.bottom).offset(80)
+                make.left.right.equalToSuperview().inset(UIEdgeInsets(top: 0, left: progressHorizontalMargin, bottom: 0, right: progressHorizontalMargin))
+                make.height.equalTo(4)
+            }
         }
         
         // 队列信息标签（文字12sp，颜色#999999，marginTop 16dp，居中）

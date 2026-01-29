@@ -111,6 +111,9 @@ class NetworkManager {
             "Package-Name": SystemInfo.packageName
         ]
         
+        // TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能
+        // 暂时注释掉 Adjust 相关请求头
+        /*
         // 添加Adjust相关请求头
         let adjustManager = AdjustManager.shared
         
@@ -128,6 +131,7 @@ class NetworkManager {
         if let adid = adjustManager.getAdid(), !adid.isEmpty {
             headers[HeaderField.adid] = adid
         }
+        */
         
         return headers
     }

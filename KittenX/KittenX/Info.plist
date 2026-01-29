@@ -41,8 +41,11 @@
 	<string>Allow KittenX to save generated photos and videos to your library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Allow KittenX to read your photos to select materials for generation.</string>
+	<!-- TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能 -->
+	<!--
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Allow KittenX to track your activity across other apps and websites to provide personalized ads and improve our services.</string>
+	-->
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

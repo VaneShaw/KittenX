@@ -164,6 +164,9 @@ class AdjustManager: NSObject {
     /// 异步获取IDFA
     private func getIDFAAsync() {
         DispatchQueue.main.async {
+            // TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能
+            // 暂时注释掉 IDFA 获取逻辑
+            /*
             if #available(iOS 14.0, *) {
                 let status = ATTrackingManager.trackingAuthorizationStatus
                 
@@ -198,6 +201,13 @@ class AdjustManager: NSObject {
                 DispatchQueue.global(qos: .default).async {
                     self.fetchIDFA()
                 }
+            }
+            */
+            
+            // 暂时标记为已完成，但不获取IDFA
+            self.hasCompletedIDFA = true
+            DispatchQueue.main.async {
+                self.checkInitComplete()
             }
         }
     }
@@ -281,6 +291,9 @@ class AdjustManager: NSObject {
     /// 获取广告标识符（IDFA）
     /// - Returns: IDFA或nil
     func getIDFA() -> String? {
+        // TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能
+        // 暂时返回 nil，不获取 IDFA
+        /*
         // 如果内存中没有，尝试从系统获取
         if idfa == nil || idfa!.isEmpty {
             if #available(iOS 14.0, *) {
@@ -300,6 +313,7 @@ class AdjustManager: NSObject {
                 }
             }
         }
+        */
         return idfa
     }
     
@@ -345,6 +359,9 @@ class AdjustManager: NSObject {
     
     /// 请求IDFA授权（如果状态为NotDetermined会弹窗）
     func requestIDFAAuthorizationIfNeeded() {
+        // TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能
+        // 暂时注释掉 IDFA 授权请求
+        /*
         // 如果已经有IDFA，不需要再次请求
         if let idfa = idfa, !idfa.isEmpty {
             return
@@ -352,6 +369,7 @@ class AdjustManager: NSObject {
         
         // 调用getIDFAAsync来请求授权
         getIDFAAsync()
+        */
     }
     
     // MARK: - 私有方法
