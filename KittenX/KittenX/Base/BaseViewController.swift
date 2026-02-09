@@ -187,6 +187,18 @@ class BaseViewController: UIViewController {
         }
     }
     
+    // MARK: - Interface Orientation
+    
+    /// 只支持竖屏
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        return .portrait
+    }
+    
+    /// 禁止自动旋转
+    override var shouldAutorotate: Bool {
+        return false
+    }
+    
     // MARK: - Status Bar
     
     override var preferredStatusBarStyle: UIStatusBarStyle {

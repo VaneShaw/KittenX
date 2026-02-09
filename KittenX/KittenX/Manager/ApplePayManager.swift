@@ -339,10 +339,6 @@ class ApplePayManager: NSObject, SKPaymentTransactionObserver, SKProductsRequest
         
         KittenXLog("Received products response: \(products.count) products, \(invalidProductIds.count) invalid")
         
-        if !invalidProductIds.isEmpty {
-            KittenXError("Invalid product IDs: \(invalidProductIds)")
-        }
-        
         // 查找对应的回调
         guard let requestedIds = requestToProductIds[request] else {
             KittenXError("Could not find product IDs for request")
@@ -354,10 +350,29 @@ class ApplePayManager: NSObject, SKPaymentTransactionObserver, SKProductsRequest
             return
         }
         
+        // 记录详细的商品ID信息
+        KittenXLog("请求的商品ID: \(requestedIds)")
+        if !invalidProductIds.isEmpty {
+            KittenXError("无效的商品ID: \(invalidProductIds)")
+        }
+        if !products.isEmpty {
+            let validProductIds = products.map { $0.productIdentifier }
+            KittenXLog("有效的商品ID: \(validProductIds)")
+        }
+        
         if !products.isEmpty {
             completion(products, nil)
         } else {
-            let error = NSError(domain: "ApplePayManager", code: -1006, userInfo: [NSLocalizedDescriptionKey: "未找到有效商品"])
+            // 构建详细的错误信息
+            var errorMessage = "未找到有效商品"
+            if !invalidProductIds.isEmpty {
+                errorMessage += "，无效的商品ID: \(invalidProductIds.joined(separator: ", "))"
+            } else if !requestedIds.isEmpty {
+                errorMessage += "，请求的商品ID: \(requestedIds.joined(separator: ", "))"
+            }
+            
+            KittenXError("商品查询失败: \(errorMessage)")
+            let error = NSError(domain: "ApplePayManager", code: -1006, userInfo: [NSLocalizedDescriptionKey: errorMessage])
             completion(nil, error)
         }
         productRequestCallbacks.removeValue(forKey: key)

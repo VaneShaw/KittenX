@@ -98,7 +98,7 @@
 
 // MARK: - Example Usage
 "例子" = "This is an example";
-"欢迎使用" = "Welcome to KittenX";
+"欢迎使用" = "Welcome to MoonletX";
 "开始使用" = "Get Started";
 "了解更多" = "Learn More";
 
@@ -207,10 +207,10 @@
 "订阅协议" = "Subscription Agreement";
 "免费金币" = "Free %d gold coins Per %@";
 "每%@免费%ld金币" = "Per %@ Free %ld gold coins";
-"快速生成" = "Quickly generate";
-"解锁高级模型" = "Unlock advanced models";
-"高质量生成" = "High quality generation";
-"双倍签到奖励" = "Double the check-in reward";
+"快速生成" = "Rapid generation";
+"解锁高级模型" = "Access premium models";
+"高质量生成" = "Top-tier output quality";
+"双倍签到奖励" = "2x rewards on daily check-ins";
 "请选择订阅套餐" = "Please select a subscription plan";
 "限时优惠" = "Limited Offer";
 "首年" = "First Year";

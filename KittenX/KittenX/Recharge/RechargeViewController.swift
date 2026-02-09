@@ -823,9 +823,12 @@ class RechargeViewController: BaseViewController {
                   !productId.isEmpty,
                   let orderSn = data["order_sn"] as? String,
                   !orderSn.isEmpty else {
+                KittenXError("创建订单失败：响应数据格式错误，rechargeId: \(item.rechargeId)")
                 SVProgressHUD.showError(withStatus: LocalString("充值失败"))
                 return
             }
+            
+            KittenXLog("创建订单成功，rechargeId: \(item.rechargeId), productId: \(productId), orderSn: \(orderSn)")
             
             self.currentServerOrderSn = orderSn
             self.currentRechargeId = item.rechargeId
@@ -837,6 +840,7 @@ class RechargeViewController: BaseViewController {
     }
     
     private func launchApplePayment(productId: String, orderId: String, timestamp: String, rechargeId: Int) {
+        KittenXLog("发起Apple支付，productId: \(productId), orderId: \(orderId), rechargeId: \(rechargeId)")
         applePayManager?.purchaseProduct(productId: productId, orderId: orderId, timestamp: timestamp)
     }
     

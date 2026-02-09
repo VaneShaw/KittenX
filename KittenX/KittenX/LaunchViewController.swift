@@ -84,8 +84,8 @@ class LaunchViewController: UIViewController {
         // 设置Logo，与LaunchScreen.storyboard保持一致
         view.addSubview(logoImageView)
         logoImageView.snp.makeConstraints { make in
-            make.center.equalToSuperview()
-            make.width.height.equalTo(175)
+            make.left.right.equalToSuperview()
+            make.centerY.equalToSuperview()
         }
         
         // 优先使用传入的Logo图片，否则使用默认的launch_logo

@@ -98,7 +98,7 @@ class SubscriptionViewController: BaseViewController {
         return collectionView
     }()
     
-    /// 订阅按钮
+    /// 订阅按钮（已隐藏）
     private lazy var subscribeButton: GradientButton = {
         let button = GradientButton.button(title: LocalString("订阅按钮"))
         button.setTitleColor(.white, for: .normal)
@@ -107,6 +107,33 @@ class SubscriptionViewController: BaseViewController {
         button.buttonHeight = 50
         // 使用默认渐变色（紫色到粉色到橙色）
         button.addTarget(self, action: #selector(subscribeButtonTapped(_:)), for: .touchUpInside)
+        button.isHidden = true
+        return button
+    }()
+    
+    /// Week订阅按钮
+    private lazy var weekSubscribeButton: GradientButton = {
+        let button = GradientButton.button(title: "")
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = UIFont.bold(16)
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        // 使用默认渐变色（紫色到粉色到橙色）
+        button.addTarget(self, action: #selector(weekSubscribeButtonTapped(_:)), for: .touchUpInside)
+        button.isHidden = true // 初始隐藏，数据加载后显示
+        return button
+    }()
+    
+    /// Year订阅按钮
+    private lazy var yearSubscribeButton: GradientButton = {
+        let button = GradientButton.button(title: "")
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = UIFont.bold(16)
+        button.cornerRadius = 25
+        button.buttonHeight = 50
+        // 使用默认渐变色（紫色到粉色到橙色）
+        button.addTarget(self, action: #selector(yearSubscribeButtonTapped(_:)), for: .touchUpInside)
+        button.isHidden = true // 初始隐藏，数据加载后显示
         return button
     }()
     
@@ -167,6 +194,12 @@ class SubscriptionViewController: BaseViewController {
     
     /// 当前选中的索引
     private var selectedIndex: Int = 0
+    
+    /// Week套餐数据
+    private var weekVipItem: VipItemModel?
+    
+    /// Year套餐数据
+    private var yearVipItem: VipItemModel?
     
     /// ApplePay管理器
     private var applePayManager: ApplePayManager?
@@ -248,7 +281,7 @@ class SubscriptionViewController: BaseViewController {
         // 特权项
         setupPrivilegeItems()
         
-        // CollectionView
+        // CollectionView（已隐藏）
         collectionView.register(SubscribeVipCell.self, forCellWithReuseIdentifier: "SubscribeVipCell")
         contentView.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
@@ -256,8 +289,25 @@ class SubscriptionViewController: BaseViewController {
             make.left.right.equalToSuperview()
             make.height.equalTo(200)
         }
+        collectionView.isHidden = true
         
-        // 订阅按钮
+        // Week订阅按钮
+        contentView.addSubview(weekSubscribeButton)
+        weekSubscribeButton.snp.makeConstraints { make in
+            make.top.equalTo(privilegeContainerView.snp.bottom).offset(72)
+            make.left.right.equalToSuperview().inset(20)
+            make.height.equalTo(50)
+        }
+        
+        // Year订阅按钮
+        contentView.addSubview(yearSubscribeButton)
+        yearSubscribeButton.snp.makeConstraints { make in
+            make.top.equalTo(weekSubscribeButton.snp.bottom).offset(15)
+            make.left.right.equalToSuperview().inset(20)
+            make.height.equalTo(50)
+        }
+        
+        // 订阅按钮（已隐藏）
         contentView.addSubview(subscribeButton)
         subscribeButton.snp.makeConstraints { make in
             make.top.equalTo(collectionView.snp.bottom).offset(30)
@@ -265,15 +315,15 @@ class SubscriptionViewController: BaseViewController {
             make.height.equalTo(50)
         }
         
-        // 提示文字
+        // 底部链接（固定在底部，不受订阅按钮影响）
+        setupBottomLinks()
+        
+        // 提示文字（固定在协议上方）
         contentView.addSubview(tipsLabel)
         tipsLabel.snp.makeConstraints { make in
-            make.top.equalTo(subscribeButton.snp.bottom).offset(20)
+            make.bottom.equalTo(linksContainerView.snp.top).offset(-20)
             make.left.right.equalToSuperview().inset(20)
         }
-        
-        // 底部链接
-        setupBottomLinks()
         
         // 设置contentView底部约束
         contentView.snp.makeConstraints { make in
@@ -346,7 +396,7 @@ class SubscriptionViewController: BaseViewController {
     private func setupBottomLinks() {
         contentView.addSubview(linksContainerView)
         linksContainerView.snp.makeConstraints { make in
-            make.top.equalTo(tipsLabel.snp.bottom).offset(20)
+            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-17)
             make.centerX.equalToSuperview()
             make.height.equalTo(20)
         }
@@ -459,6 +509,8 @@ class SubscriptionViewController: BaseViewController {
                     if self.vipItems.count > 0 {
                         self.updatePrivilege1Text(self.vipItems[0])
                     }
+                    // 更新订阅按钮文案
+                    self.updateSubscribeButtons()
                 }
             } else {
                 KittenXError("VIP列表解析失败，vipData或list为空")
@@ -479,9 +531,51 @@ class SubscriptionViewController: BaseViewController {
         privilege1Label.text = String(format: LocalString("每%@免费%ld金币"), typeRemark, give)
     }
     
+    // MARK: - Update Subscribe Buttons
+    
+    /// 更新订阅按钮文案
+    private func updateSubscribeButtons() {
+        // 查找Week和Year套餐
+        weekVipItem = nil
+        yearVipItem = nil
+        
+        for item in vipItems {
+            if let typeRemark = item.typeRemark {
+                let typeLower = typeRemark.lowercased()
+                if typeLower == "week" && weekVipItem == nil {
+                    weekVipItem = item
+                } else if (typeLower == "year" || typeLower == "yearly") && yearVipItem == nil {
+                    yearVipItem = item
+                }
+            }
+        }
+        
+        // 更新Week按钮
+        if let weekItem = weekVipItem {
+            let priceText = String(format: "$ %.2f/Week", weekItem.payMoney)
+            weekSubscribeButton.setTitle(priceText, for: .normal)
+            weekSubscribeButton.isHidden = false
+        } else {
+            weekSubscribeButton.isHidden = true
+        }
+        
+        // 更新Year按钮
+        if let yearItem = yearVipItem {
+            let priceText = String(format: "$ %.2f/Year", yearItem.payMoney)
+            yearSubscribeButton.setTitle(priceText, for: .normal)
+            yearSubscribeButton.isHidden = false
+        } else {
+            yearSubscribeButton.isHidden = true
+        }
+    }
+    
     // MARK: - Check and Show First Buy Dialog
     
     private func checkAndShowFirstBuyDialog() {
+        // 暂时隐藏限时优惠弹窗
+        // TODO: 需要恢复时，取消下面的注释
+        
+        /*
         // 如果本次app启动已经弹过弹窗，不再弹出
         if hasShownDialogThisSession {
             return
@@ -526,6 +620,7 @@ class SubscriptionViewController: BaseViewController {
             UserDefaults.standard.set(true, forKey: "SubscribeHasShownDialogThisSession")
             UserDefaults.standard.synchronize()
         }
+        */
     }
     
     // MARK: - Actions
@@ -545,6 +640,24 @@ class SubscriptionViewController: BaseViewController {
         
         // 直接调起支付流程
         startDirectPayment(selectedItem)
+    }
+    
+    /// Week订阅按钮点击
+    @objc private func weekSubscribeButtonTapped(_ sender: UIButton) {
+        guard let weekItem = weekVipItem else {
+            SVProgressHUD.showError(withStatus: LocalString("订阅失败"))
+            return
+        }
+        startDirectPayment(weekItem)
+    }
+    
+    /// Year订阅按钮点击
+    @objc private func yearSubscribeButtonTapped(_ sender: UIButton) {
+        guard let yearItem = yearVipItem else {
+            SVProgressHUD.showError(withStatus: LocalString("订阅失败"))
+            return
+        }
+        startDirectPayment(yearItem)
     }
     
     private func startDirectPayment(_ selectedItem: VipItemModel) {

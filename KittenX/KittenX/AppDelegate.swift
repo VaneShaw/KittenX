@@ -125,6 +125,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Use this method to release any resources that were specific to the discarded scenes, as they will not return.
     }
     
+    // MARK: - Interface Orientation
+    
+    /// 只支持竖屏
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        return .portrait
+    }
+    
     // MARK: - Application Lifecycle (for Adjust SDK)
     
     func applicationDidBecomeActive(_ application: UIApplication) {
