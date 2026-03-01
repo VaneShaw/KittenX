@@ -1,19 +1,19 @@
 /* 
   InfoPlist.strings
-  MoonletX
+  MoonletFace
   
   Created on 2026-02-06.
   中文权限说明本地化文件
 */
 
 /* 相机权限说明 */
-"NSCameraUsageDescription" = "MoonletX需要访问您的相机，以便您可以拍摄照片用于AI图像生成。例如，您可以拍摄一张人物照片，应用将使用该照片生成AI艺术图像。";
+"NSCameraUsageDescription" = "MoonletFace需要访问您的相机，以便您可以拍摄照片用于AI图像生成。例如，您可以拍摄一张人物照片，应用将使用该照片生成AI艺术图像。";
 
 /* 位置权限说明 */
-"NSLocationWhenInUseUsageDescription" = "MoonletX需要访问您的位置信息，以便为您提供个性化的、基于位置的内容推荐。";
+"NSLocationWhenInUseUsageDescription" = "MoonletFace需要访问您的位置信息，以便为您提供个性化的、基于位置的内容推荐。";
 
 /* 照片库读取权限说明 */
-"NSPhotoLibraryUsageDescription" = "MoonletX需要访问您的照片库，以便您可以选择照片作为AI图像生成的素材。例如，您可以选择一张人物照片，应用将使用该照片生成AI艺术图像。我们仅在上传时临时访问您选择的照片，不会访问或存储您照片库中的其他照片。";
+"NSPhotoLibraryUsageDescription" = "MoonletFace需要访问您的照片库，以便您可以选择照片作为AI图像生成的素材。例如，您可以选择一张人物照片，应用将使用该照片生成AI艺术图像。我们仅在上传时临时访问您选择的照片，不会访问或存储您照片库中的其他照片。";
 
 /* 照片库保存权限说明 */
-"NSPhotoLibraryAddUsageDescription" = "MoonletX需要访问您的照片库，以便将生成的AI图像和视频保存到您的照片库中。例如，当您生成一张AI艺术图像后，可以选择将其保存到照片库中。";
+"NSPhotoLibraryAddUsageDescription" = "MoonletFace需要访问您的照片库，以便将生成的AI图像和视频保存到您的照片库中。例如，当您生成一张AI艺术图像后，可以选择将其保存到照片库中。";

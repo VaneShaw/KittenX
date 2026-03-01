@@ -15,6 +15,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     
     private var hasScheduledNavigation = false
     
+    /// 是否正在导航中（防止循环调用）
+    private var isNavigating = false
+    
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         // Use this method to optionally configure and attach the UIWindow `window` to the provided UIWindowScene `scene`.
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
@@ -102,6 +105,19 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     private func checkUserLoginStatusAndNavigate() {
+        // 防止循环调用（仅在启动流程中生效）
+        // 如果当前已经不是启动页，说明已经导航过了，不需要重复检查
+        if let currentVC = window?.rootViewController, !(currentVC is LaunchViewController) {
+            KittenXLog("当前不是启动页（已是\(type(of: currentVC))），跳过重复检查")
+            return
+        }
+        
+        // 如果正在导航中，跳过（防止启动页完成回调被多次触发）
+        if isNavigating {
+            KittenXLog("正在导航中，跳过重复检查")
+            return
+        }
+        
         KittenXLog("检查用户登录状态")
         let isLoggedIn = UserManager.shared.isUserLoggedIn()
         KittenXLog("用户登录状态: \(isLoggedIn ? "已登录" : "未登录")")
@@ -118,11 +134,26 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     private func navigateToMainInterface() {
+        // 防止循环调用（仅在启动流程中生效）
+        // 如果当前已经是主界面，则不需要重复跳转
+        if let currentVC = window?.rootViewController, currentVC is MainTabBarController {
+            KittenXLog("当前已经是主界面，跳过重复跳转")
+            return
+        }
+        
+        // 如果正在导航中，且当前不是主界面，则允许跳转
+        if isNavigating {
+            KittenXLog("正在导航中，但允许跳转到主界面")
+        }
+        
         // 确保window存在
         guard let window = self.window else {
             KittenXError("SceneDelegate: window为nil，无法跳转到主界面")
             return
         }
+        
+        // 设置导航标志（防止启动流程中的循环调用）
+        isNavigating = true
         
         // 创建主界面
         let mainTabBarController = MainTabBarController()
@@ -132,6 +163,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         setupUserAuthentication()
         
         // 注意：开屏广告已在LaunchViewController中处理，这里不再展示
+        
+        // 立即重置导航标志（导航已完成，rootViewController已设置）
+        DispatchQueue.main.async {
+            self.isNavigating = false
+        }
     }
     
     private func setupUserAuthentication() {
@@ -175,32 +211,48 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     private func navigateToLoginPage() {
+        // 防止循环调用（仅在启动流程中生效）
+        // 如果当前已经是登录页，则不需要重复跳转
+        if let currentVC = window?.rootViewController, currentVC is LoginViewController {
+            KittenXLog("当前已经是登录页，跳过重复跳转")
+            return
+        }
+        
+        // 如果正在导航中，且当前不是登录页，则允许跳转（可能是从其他页面跳转过来）
+        if isNavigating {
+            KittenXLog("正在导航中，但允许跳转到登录页（可能是token刷新失败等情况）")
+        }
+        
         // 确保window存在
         guard let window = self.window else {
             KittenXError("SceneDelegate: window为nil，无法跳转到登录页")
             return
         }
         
-        // 创建登录页面
-        // 使用动态创建类的方式，如果找不到则显示启动页
-        if let loginClass = NSClassFromString("KittenX.LoginViewController") as? UIViewController.Type {
-            let loginViewController = loginClass.init()
-            window.rootViewController = loginViewController
-            
-            // 登录页显示后，延迟请求 IDFA 授权（确保UI完全稳定）
-            // 如果之前没有成功请求，这里会再次尝试
-            // 暂时注释掉 Adjust 相关调用
-//            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-//                let adjustManager = AdjustManager.shared
-//                if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
-//                    // 请求授权（如果状态是 NotDetermined 会弹窗）
-//                    adjustManager.requestIDFAAuthorizationIfNeeded()
-//                }
+        // 设置导航标志（防止启动流程中的循环调用）
+        isNavigating = true
+        
+        // 直接创建登录页面，不使用字符串查找（避免在某些设备上找不到类的问题）
+        let loginViewController = LoginViewController()
+        window.rootViewController = loginViewController
+        
+        KittenXLog("成功跳转到登录页")
+        
+        // 登录页显示后，延迟请求 IDFA 授权（确保UI完全稳定）
+        // 如果之前没有成功请求，这里会再次尝试
+        // 暂时注释掉 Adjust 相关调用
+//        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+//            let adjustManager = AdjustManager.shared
+//            if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
+//                // 请求授权（如果状态是 NotDetermined 会弹窗）
+//                adjustManager.requestIDFAAuthorizationIfNeeded()
 //            }
-        } else {
-            KittenXError("SceneDelegate: 无法找到LoginViewController类")
-            // 如果没有找到LoginViewController，显示启动页
-            showLaunchScreen()
+//        }
+        
+        // 立即重置导航标志（导航已完成，rootViewController已设置）
+        // 使用异步确保UI更新完成后再重置
+        DispatchQueue.main.async {
+            self.isNavigating = false
         }
     }
     

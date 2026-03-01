@@ -418,28 +418,16 @@ class NetworkManager {
             return
         }
         
-        // 创建登录页面（使用动态类创建，与OC版本保持一致）
-        if let loginClass = NSClassFromString("KittenX.LoginViewController") as? UIViewController.Type {
-            let loginVC = loginClass.init()
-            // 淡入淡出动画切换
-            UIView.transition(with: targetWindow, duration: 0.5, options: .transitionCrossDissolve, animations: {
-                targetWindow.rootViewController = loginVC
-            }, completion: nil)
-        } else {
-            // 如果没有找到LoginViewController，创建一个简单的提示页面
-            let vc = UIViewController()
-            vc.view.backgroundColor = .white
-            
-            let label = UILabel()
-            label.text = LocalString("登录已过期，请重新登录")
-            label.textAlignment = .center
-            label.frame = vc.view.bounds
-            vc.view.addSubview(label)
-            
-            UIView.transition(with: targetWindow, duration: 0.5, options: .transitionCrossDissolve, animations: {
-                targetWindow.rootViewController = vc
-            }, completion: nil)
-        }
+        // 直接创建登录页面，不使用字符串查找（避免在某些设备上找不到类的问题）
+        // 与 SceneDelegate.swift 中的实现保持一致
+        let loginViewController = LoginViewController()
+        
+        // 淡入淡出动画切换
+        UIView.transition(with: targetWindow, duration: 0.5, options: .transitionCrossDissolve, animations: {
+            targetWindow.rootViewController = loginViewController
+        }, completion: nil)
+        
+        KittenXLog("成功跳转到登录页（从NetworkManager）")
     }
 }
 

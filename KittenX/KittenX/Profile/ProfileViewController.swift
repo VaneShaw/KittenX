@@ -407,10 +407,10 @@ class ProfileViewController: UIViewController {
         // Logo
         vipContainerView.addSubview(logoImageView)
         logoImageView.snp.makeConstraints { make in
-            make.left.equalToSuperview().offset(66)
+            make.left.equalToSuperview().offset(40)
             make.top.equalToSuperview().offset(13)
-            make.width.equalTo(120)
-            make.height.equalTo(22)
+            make.width.equalTo(175)
+            make.height.equalTo(25)
         }
         
         // 订阅按钮

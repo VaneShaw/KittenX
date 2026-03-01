@@ -130,7 +130,10 @@ class HotViewController: UIViewController {
         view.addSubview(materialCollectionView)
         materialCollectionView.snp.makeConstraints { make in
             make.left.right.equalToSuperview()
-            make.bottom.equalToSuperview().offset(-SafeArea.bottom - 49 - 20) // TabBar高度 + 安全区域
+            // 使用 safeAreaLayoutGuide 动态获取底部安全区域，适配不同 iOS 版本和模拟器/真机差异
+            // safeAreaLayoutGuide 已经自动处理了 TabBar 的高度，只需要减去额外的间距（20pt）
+            // 这样可以在不同设备、不同 iOS 版本（包括 iOS 26）上正确显示
+            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-20) // 间距20pt
             make.height.equalTo(144) // 适配选中状态的最大高度144
         }
     }

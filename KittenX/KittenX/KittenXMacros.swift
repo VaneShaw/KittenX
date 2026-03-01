@@ -30,7 +30,35 @@ struct SafeArea {
     static let bottom: CGFloat = Device.isiPhoneX ? 34.0 : 0.0
     static let statusBarHeight: CGFloat = Device.isiPhoneX ? 44.0 : 20.0
     static let navigationBarHeight: CGFloat = 44.0
+    /// TabBar 高度（硬编码值，用于兼容旧代码）
     static let tabBarHeight: CGFloat = Device.isiPhoneX ? 83.0 : 49.0
+    
+    /// 动态获取 TabBar 高度（推荐使用此方法，适配不同 iOS 版本和模拟器/真机差异）
+    /// - Parameter viewController: 当前视图控制器，如果为 nil 则返回硬编码值
+    /// - Returns: TabBar 的实际高度
+    static func getTabBarHeight(from viewController: UIViewController?) -> CGFloat {
+        // 优先从 tabBarController 获取实际高度
+        if let tabBarController = viewController?.tabBarController {
+            let tabBarHeight = tabBarController.tabBar.frame.height
+            // 如果获取到有效高度，直接返回
+            if tabBarHeight > 0 {
+                return tabBarHeight
+            }
+        }
+        
+        // 如果无法获取，使用硬编码值作为后备
+        return tabBarHeight
+    }
+    
+    /// 动态获取当前窗口的底部安全区域高度（适配 iOS 26 等新版本）
+    /// - Parameter view: 视图，如果为 nil 则返回硬编码值
+    /// - Returns: 底部安全区域的实际高度
+    static func getBottomSafeArea(from view: UIView?) -> CGFloat {
+        if let view = view {
+            return view.safeAreaInsets.bottom
+        }
+        return bottom
+    }
 }
 
 // MARK: - 颜色相关

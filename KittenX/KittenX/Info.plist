@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>MoonletX</string>
+	<string>MoonletFace</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,7 +25,7 @@
 	<key>FacebookClientToken</key>
 	<string>YOUR_FACEBOOK_CLIENT_TOKEN</string>
 	<key>FacebookDisplayName</key>
-	<string>MoonletX</string>
+	<string>MoonletFace</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>NSAppTransportSecurity</key>
@@ -34,17 +34,17 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>MoonletX needs access to your camera so you can capture photos for AI image generation. For example, you can take a portrait photo, and the app will use that photo to generate AI art images.</string>
+	<string>MoonletFace needs access to your camera so you can capture photos for AI image generation. For example, you can take a portrait photo, and the app will use that photo to generate AI art images.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>MoonletX needs access to your location to provide you with personalized, location-based content recommendations.</string>
+	<string>MoonletFace needs access to your location to provide you with personalized, location-based content recommendations.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>MoonletX needs access to your photo library to save generated AI images and videos to your library. For example, after you generate an AI art image, you can choose to save it to your photo library.</string>
+	<string>MoonletFace needs access to your photo library to save generated AI images and videos to your library. For example, after you generate an AI art image, you can choose to save it to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>MoonletX needs access to your photo library so you can select photos as materials for AI image generation. For example, you can choose a portrait photo, and the app will use that photo to generate AI art images. We only temporarily access the photos you select when uploading, and we do not access or store other photos in your library.</string>
+	<string>MoonletFace needs access to your photo library so you can select photos as materials for AI image generation. For example, you can choose a portrait photo, and the app will use that photo to generate AI art images. We only temporarily access the photos you select when uploading, and we do not access or store other photos in your library.</string>
 	<!-- TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能 -->
 	<!--
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Allow MoonletX to track your activity across other apps and websites to provide personalized ads and improve our services.</string>
+	<string>Allow MoonletFace to track your activity across other apps and websites to provide personalized ads and improve our services.</string>
 	-->
 	<key>UIApplicationSceneManifest</key>
 	<dict>

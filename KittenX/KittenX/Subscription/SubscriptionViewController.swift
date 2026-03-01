@@ -294,7 +294,7 @@ class SubscriptionViewController: BaseViewController {
         // Week订阅按钮
         contentView.addSubview(weekSubscribeButton)
         weekSubscribeButton.snp.makeConstraints { make in
-            make.top.equalTo(privilegeContainerView.snp.bottom).offset(72)
+            make.top.equalTo(privilegeContainerView.snp.bottom).offset(22) // 向上移动25px: 47 - 25 = 22
             make.left.right.equalToSuperview().inset(20)
             make.height.equalTo(50)
         }
