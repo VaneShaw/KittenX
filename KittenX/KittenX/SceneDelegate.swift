@@ -35,13 +35,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // 初始化 Adjust SDK 和 Facebook SDK（如果还没初始化）
         // 注意：打开事件（eventName=open）会在 AdjustManager 初始化完成后自动通过 /server/addAdjustEvent 接口上报
         // 注意：延迟初始化，避免在 dyld 加载时出现问题
-        // 暂时注释掉 Adjust 初始化
-//        DispatchQueue.main.async {
-//            if !AdjustManager.shared.isInitialized {
-//                let application = UIApplication.shared
-//                AdjustManager.shared.initialize(application: application)
-//            }
-//        }
+        DispatchQueue.main.async {
+            if !AdjustManager.shared.isInitialized {
+                let application = UIApplication.shared
+                AdjustManager.shared.initialize(application: application)
+            }
+        }
         
         // 创建窗口并设置启动页
         guard let windowScene = scene as? UIWindowScene else {
@@ -240,14 +239,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         
         // 登录页显示后，延迟请求 IDFA 授权（确保UI完全稳定）
         // 如果之前没有成功请求，这里会再次尝试
-        // 暂时注释掉 Adjust 相关调用
-//        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-//            let adjustManager = AdjustManager.shared
-//            if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
-//                // 请求授权（如果状态是 NotDetermined 会弹窗）
-//                adjustManager.requestIDFAAuthorizationIfNeeded()
-//            }
-//        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            let adjustManager = AdjustManager.shared
+            if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
+                // 请求授权（如果状态是 NotDetermined 会弹窗）
+                adjustManager.requestIDFAAuthorizationIfNeeded()
+            }
+        }
         
         // 立即重置导航标志（导航已完成，rootViewController已设置）
         // 使用异步确保UI更新完成后再重置
@@ -284,28 +282,27 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         
         // Adjust SDK 需要在场景激活时调用（对应 Android 的 onResume）
         // 确保 Adjust SDK 已初始化后再调用
-        // 暂时注释掉 Adjust 相关调用
-//        if AdjustManager.shared.isInitialized {
-//            Adjust.trackSubsessionStart()
-//        }
-//        
-//        // 延迟请求 IDFA 授权（确保 UI 完全准备好后再请求，ATT 弹窗需要在可见界面时显示）
-//        // 只在首次激活时请求，避免重复请求
-//        struct Static {
-//            static var onceToken: Int = 0
-//        }
-//        
-//        if Static.onceToken == 0 {
-//            Static.onceToken = 1
-//            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-//                // 如果还没有获取到 IDFA，尝试再次请求授权
-//                let adjustManager = AdjustManager.shared
-//                if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
-//                    // 请求授权（如果状态是 NotDetermined 会弹窗）
-//                    adjustManager.requestIDFAAuthorizationIfNeeded()
-//                }
-//            }
-//        }
+        if AdjustManager.shared.isInitialized {
+            Adjust.trackSubsessionStart()
+        }
+        
+        // 延迟请求 IDFA 授权（确保 UI 完全准备好后再请求，ATT 弹窗需要在可见界面时显示）
+        // 只在首次激活时请求，避免重复请求
+        struct Static {
+            static var onceToken: Int = 0
+        }
+        
+        if Static.onceToken == 0 {
+            Static.onceToken = 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                // 如果还没有获取到 IDFA，尝试再次请求授权
+                let adjustManager = AdjustManager.shared
+                if adjustManager.isInitialized, adjustManager.getIDFA() == nil {
+                    // 请求授权（如果状态是 NotDetermined 会弹窗）
+                    adjustManager.requestIDFAAuthorizationIfNeeded()
+                }
+            }
+        }
     }
     
     func sceneWillResignActive(_ scene: UIScene) {

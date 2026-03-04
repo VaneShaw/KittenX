@@ -28,8 +28,8 @@ class AdjustManager: NSObject {
     private let kHasReportedOpenEventKey = "AdjustManager_HasReportedOpenEvent"
     private let kIsFromFBKey = "AdjustManager_IsFromFB"
     
-    /// Adjust App Token
-    private let adjustAppToken = "szpvszkx0wzk"
+    /// Adjust App Token（Swift 版应用识别码）
+    private let adjustAppToken = "oc7f51j7q6f4"
     
     /// Facebook App ID
     private let facebookAppID = "4045339082444096"
@@ -161,22 +161,55 @@ class AdjustManager: NSObject {
         }
     }
     
-    /// 异步获取IDFA
+    /// 异步获取IDFA（带 NotDetermined 重试逻辑，与 OC 版保持一致）
     private func getIDFAAsync() {
         DispatchQueue.main.async {
-            // TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能
-            // 暂时注释掉 IDFA 获取逻辑
-            /*
             if #available(iOS 14.0, *) {
                 let status = ATTrackingManager.trackingAuthorizationStatus
                 
                 if status == .notDetermined {
-                    // 未请求过授权，主动弹窗请求用户同意
+                    // 未请求过授权（首次安装或之前版本未请求过），主动弹窗请求用户同意
                     ATTrackingManager.requestTrackingAuthorization { newStatus in
                         DispatchQueue.global(qos: .default).async {
                             if newStatus == .authorized {
+                                // 用户同意，获取 IDFA 并标记流程完成
                                 self.fetchIDFA()
+                            } else if newStatus == .notDetermined {
+                                // 回调立即返回 NotDetermined，说明弹窗未显示（可能是UI未准备好或系统限制）
+                                // 延迟重试，确保UI稳定后再请求
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                                    let retryStatus = ATTrackingManager.trackingAuthorizationStatus
+                                    
+                                    if retryStatus == .notDetermined {
+                                        // UI 应该已经稳定，再次尝试请求授权
+                                        ATTrackingManager.requestTrackingAuthorization { finalStatus in
+                                            DispatchQueue.global(qos: .default).async {
+                                                if finalStatus == .authorized {
+                                                    self.fetchIDFA()
+                                                } else {
+                                                    // 无论什么状态，都标记流程完成
+                                                    self.hasCompletedIDFA = true
+                                                    DispatchQueue.main.async {
+                                                        self.checkInitComplete()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else if retryStatus == .authorized {
+                                        // 状态已变为授权，直接获取
+                                        DispatchQueue.global(qos: .default).async {
+                                            self.fetchIDFA()
+                                        }
+                                    } else {
+                                        // 已拒绝或受限，标记流程完成
+                                        self.hasCompletedIDFA = true
+                                        DispatchQueue.main.async {
+                                            self.checkInitComplete()
+                                        }
+                                    }
+                                }
                             } else {
+                                // 拒绝 / 受限，标记 IDFA 流程完成
                                 self.hasCompletedIDFA = true
                                 DispatchQueue.main.async {
                                     self.checkInitComplete()
@@ -190,24 +223,17 @@ class AdjustManager: NSObject {
                         self.fetchIDFA()
                     }
                 } else {
-                    // 已拒绝或受限，无法获取
+                    // 已拒绝或受限，无法获取，标记 IDFA 流程完成
                     self.hasCompletedIDFA = true
                     DispatchQueue.main.async {
                         self.checkInitComplete()
                     }
                 }
             } else {
-                // iOS 14以下，直接获取
+                // iOS 14 以下，直接获取
                 DispatchQueue.global(qos: .default).async {
                     self.fetchIDFA()
                 }
-            }
-            */
-            
-            // 暂时标记为已完成，但不获取IDFA
-            self.hasCompletedIDFA = true
-            DispatchQueue.main.async {
-                self.checkInitComplete()
             }
         }
     }
@@ -291,9 +317,6 @@ class AdjustManager: NSObject {
     /// 获取广告标识符（IDFA）
     /// - Returns: IDFA或nil
     func getIDFA() -> String? {
-        // TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能
-        // 暂时返回 nil，不获取 IDFA
-        /*
         // 如果内存中没有，尝试从系统获取
         if idfa == nil || idfa!.isEmpty {
             if #available(iOS 14.0, *) {
@@ -313,7 +336,6 @@ class AdjustManager: NSObject {
                 }
             }
         }
-        */
         return idfa
     }
     
@@ -359,9 +381,6 @@ class AdjustManager: NSObject {
     
     /// 请求IDFA授权（如果状态为NotDetermined会弹窗）
     func requestIDFAAuthorizationIfNeeded() {
-        // TODO: 后续再开放 Adjust 和 NSUserTrackingUsageDescription 功能
-        // 暂时注释掉 IDFA 授权请求
-        /*
         // 如果已经有IDFA，不需要再次请求
         if let idfa = idfa, !idfa.isEmpty {
             return
@@ -369,7 +388,6 @@ class AdjustManager: NSObject {
         
         // 调用getIDFAAsync来请求授权
         getIDFAAsync()
-        */
     }
     
     // MARK: - 私有方法

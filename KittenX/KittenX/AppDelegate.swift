@@ -46,7 +46,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         // 初始化 Adjust SDK 和 Facebook SDK
         // 注意：打开事件（eventName=open）会在 AdjustManager 初始化完成后自动通过 /server/addAdjustEvent 接口上报
-//        AdjustManager.shared.initialize(application: application)
+        AdjustManager.shared.initialize(application: application)
         
         // 只在iOS 12及以下版本中设置启动页
         if #available(iOS 13.0, *) {
@@ -137,19 +137,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidBecomeActive(_ application: UIApplication) {
         // Adjust SDK 需要在应用激活时调用（对应 Android 的 onResume）
         // 确保 Adjust SDK 已初始化后再调用
-        // 暂时注释掉 Adjust 相关调用
-//        if AdjustManager.shared.isInitialized {
-//            Adjust.trackSubsessionStart()
-//        }
+        if AdjustManager.shared.isInitialized {
+            Adjust.trackSubsessionStart()
+        }
     }
     
     func applicationWillResignActive(_ application: UIApplication) {
         // Adjust SDK 需要在应用失活时调用（对应 Android 的 onPause）
         // 确保 Adjust SDK 已初始化后再调用
-        // 暂时注释掉 Adjust 相关调用
-//        if AdjustManager.shared.isInitialized {
-//            Adjust.trackSubsessionEnd()
-//        }
+        if AdjustManager.shared.isInitialized {
+            Adjust.trackSubsessionEnd()
+        }
     }
     
     // MARK: - Third Party Libraries Setup
