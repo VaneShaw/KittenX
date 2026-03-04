@@ -31,11 +31,11 @@ class AdjustManager: NSObject {
     /// Adjust App Token（Swift 版应用识别码）
     private let adjustAppToken = "oc7f51j7q6f4"
     
-    /// Facebook App ID
-    private let facebookAppID = "4045339082444096"
+    /// Facebook App ID（Swift 版）
+    private let facebookAppID = "4126078047703582"
     
-    /// Facebook App Secret
-    private let facebookAppSecret = "614e99e6bc1b2dd4f9b6c0af138370c6"
+    /// Facebook App Secret（Swift 版）
+    private let facebookAppSecret = "24ef87a26fd496ebba45844bf364a900"
     
     /// 是否已初始化
     private(set) var isInitialized = false
