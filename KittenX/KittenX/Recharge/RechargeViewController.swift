@@ -312,89 +312,95 @@ class RechargeViewController: BaseViewController {
     }
     
     private func setupWatchAdButton() {
-        // 检查是否有充值广告配置
-        guard let adConfig = AdMobManager.shared.getConfig(placement: .recharge, adType: .rewarded),
-              !adConfig.adUnitId.isEmpty else {
-            return
-        }
-        
-        // 检查剩余次数并创建按钮
-        AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                
-                // 渐变颜色：如果剩余次数为0则颜色#EAEDE4且不可点击，否则使用默认三色渐变
-                let isEnabled = leftCount > 0
-                
-                // 分两行显示：第一行 "Watch ads and get coins"，第二行 "for free(3 times)"
-                let buttonTitle = String(format: LocalString("watch_ads_and_get_coins_for_free"), leftCount)
-                
-                let button: GradientButton
-                if isEnabled {
-                    button = GradientButton.button(title: buttonTitle)
-                } else {
-                    button = GradientButton.button(title: buttonTitle, startColor: UIColor.hex(0xEAEDE4), endColor: UIColor.hex(0xEAEDE4))
-                }
-                button.cornerRadius = self.buyButton.cornerRadius
-                button.buttonHeight = 50
-                button.setTitleColor(UIColor.hex(0x333333), for: .normal)
-                button.titleLabel?.font = UIFont.regular(17)
-                button.titleLabel?.numberOfLines = 0
-                button.titleLabel?.textAlignment = .center
-                button.titleLabel?.lineBreakMode = .byWordWrapping
-                button.isEnabled = isEnabled
-                button.addTarget(self, action: #selector(self.watchAdButtonTapped), for: .touchUpInside)
-                self.view.addSubview(button)
-                
-                button.snp.makeConstraints { make in
-                    make.left.right.equalToSuperview().inset(20)
-                    make.bottom.equalTo(self.view.safeAreaLayoutGuide).offset(-20)
-                    make.height.equalTo(50)
-                }
-                
-                // 更新购买按钮约束
-                self.buyButton.snp.updateConstraints { make in
-                    make.bottom.equalTo(button.snp.top).offset(-15)
-                }
-                
-                self.watchAdButton = button
-            }
-        }, failure: { error in
-            // 获取次数失败，不显示看广告按钮
-        })
+        // Google 激励广告（AdMob）已关闭，这里不再创建“看广告得金币”按钮
+//        // 检查是否有充值广告配置
+//        guard let adConfig = AdMobManager.shared.getConfig(placement: .recharge, adType: .rewarded),
+//              !adConfig.adUnitId.isEmpty else {
+//            return
+//        }
+//
+//        // 检查剩余次数并创建按钮
+//        AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
+//            DispatchQueue.main.async {
+//                guard let self = self else { return }
+//
+//                // 渐变颜色：如果剩余次数为0则颜色#EAEDE4且不可点击，否则使用默认三色渐变
+//                let isEnabled = leftCount > 0
+//
+//                // 分两行显示：第一行 "Watch ads and get coins"，第二行 "for free(3 times)"
+//                let buttonTitle = String(format: LocalString("watch_ads_and_get_coins_for_free"), leftCount)
+//
+//                let button: GradientButton
+//                if isEnabled {
+//                    button = GradientButton.button(title: buttonTitle)
+//                } else {
+//                    button = GradientButton.button(title: buttonTitle, startColor: UIColor.hex(0xEAEDE4), endColor: UIColor.hex(0xEAEDE4))
+//                }
+//                button.cornerRadius = self.buyButton.cornerRadius
+//                button.buttonHeight = 50
+//                button.setTitleColor(UIColor.hex(0x333333), for: .normal)
+//                button.titleLabel?.font = UIFont.regular(17)
+//                button.titleLabel?.numberOfLines = 0
+//                button.titleLabel?.textAlignment = .center
+//                button.titleLabel?.lineBreakMode = .byWordWrapping
+//                button.isEnabled = isEnabled
+//                button.addTarget(self, action: #selector(self.watchAdButtonTapped), for: .touchUpInside)
+//                self.view.addSubview(button)
+//
+//                button.snp.makeConstraints { make in
+//                    make.left.right.equalToSuperview().inset(20)
+//                    make.bottom.equalTo(self.view.safeAreaLayoutGuide).offset(-20)
+//                    make.height.equalTo(50)
+//                }
+//
+//                // 更新购买按钮约束
+//                self.buyButton.snp.remakeConstraints { make in
+//                    make.bottom.equalTo(button.snp.top).offset(-15)
+//                    // 把原来给 buyButton 写的其他约束一并写上
+//                    make.left.right.equalToSuperview().inset(20)
+////                    make.top.equalTo(scrollView.snp.bottom).offset(40)
+//                    make.height.equalTo(50)
+//                }
+//
+//                self.watchAdButton = button
+//            }
+//        }, failure: { error in
+//            // 获取次数失败，不显示看广告按钮
+//        })
     }
     
     private func updateWatchAdButtonState() {
-        AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
-            DispatchQueue.main.async {
-                guard let self = self, let button = self.watchAdButton else {
-                    return
-                }
-                
-                // 更新按钮状态和样式
-                let isEnabled = leftCount > 0
-                
-                if isEnabled {
-                    // 使用默认三色渐变
-                    button.gradientColors = [
-                        UIColor.hex(0x8809F4),
-                        UIColor.hex(0xEE22FD),
-                        UIColor.hex(0xFFB28A)
-                    ]
-                } else {
-                    // 禁用状态使用灰色
-                    button.gradientStartColor = UIColor.hex(0xEAEDE4)
-                    button.gradientEndColor = UIColor.hex(0xEAEDE4)
-                }
-                button.isEnabled = isEnabled
-                
-                // 更新标题显示剩余次数
-                let buttonTitle = String(format: LocalString("watch_ads_and_get_coins_for_free"), leftCount)
-                button.setTitle(buttonTitle, for: .normal)
-            }
-        }, failure: { error in
-            // 获取次数失败，保持按钮可用
-        })
+        // Google 激励广告已关闭，这里不再更新广告按钮状态
+//        AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
+//            DispatchQueue.main.async {
+//                guard let self = self, let button = self.watchAdButton else {
+//                    return
+//                }
+//
+//                // 更新按钮状态和样式
+//                let isEnabled = leftCount > 0
+//
+//                if isEnabled {
+//                    // 使用默认三色渐变
+//                    button.gradientColors = [
+//                        UIColor.hex(0x8809F4),
+//                        UIColor.hex(0xEE22FD),
+//                        UIColor.hex(0xFFB28A)
+//                    ]
+//                } else {
+//                    // 禁用状态使用灰色
+//                    button.gradientStartColor = UIColor.hex(0xEAEDE4)
+//                    button.gradientEndColor = UIColor.hex(0xEAEDE4)
+//                }
+//                button.isEnabled = isEnabled
+//
+//                // 更新标题显示剩余次数
+//                let buttonTitle = String(format: LocalString("watch_ads_and_get_coins_for_free"), leftCount)
+//                button.setTitle(buttonTitle, for: .normal)
+//            }
+//        }, failure: { error in
+//            // 获取次数失败，保持按钮可用
+//        })
     }
     
     // MARK: - Setup Apple Pay
@@ -787,18 +793,19 @@ class RechargeViewController: BaseViewController {
     }
     
     @objc private func watchAdButtonTapped() {
-        AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
-            // 奖励发放成功，更新用户信息和余额显示
-            UserInfoManager.shared.refreshCurrentUserInfo(success: { userInfo in
-                DispatchQueue.main.async {
-                    self?.updateBalance()
-                    self?.updateWatchAdButtonState()
-                    SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
-                }
-            }, failure: { _ in })
-        }, failure: { error in
-            KittenXError("展示激励广告失败: \(error.localizedDescription)")
-        })
+        // Google 激励广告已关闭，这里不再展示广告
+//        AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
+//            // 奖励发放成功，更新用户信息和余额显示
+//            UserInfoManager.shared.refreshCurrentUserInfo(success: { userInfo in
+//                DispatchQueue.main.async {
+//                    self?.updateBalance()
+//                    self?.updateWatchAdButtonState()
+//                    SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
+//                }
+//            }, failure: { _ in })
+//        }, failure: { error in
+//            KittenXError("展示激励广告失败: \(error.localizedDescription)")
+//        })
     }
     
     // MARK: - Purchase Flow
