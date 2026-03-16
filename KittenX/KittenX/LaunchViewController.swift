@@ -134,83 +134,69 @@ class LaunchViewController: UIViewController {
     func startSplashAdFlow() {
         KittenXLog("开始开屏广告流程")
         
-        // 重置状态
+        // Google AdMob 开屏广告已关闭，直接走启动完成流程
         hasCompleted = false
         startTime = Date()
-        
-        // 启动10秒超时定时器
-        startTimeoutTimer()
-        
-        // 先确保广告配置已加载，然后再检查是否有开屏广告配置
-        ensureAdConfigLoadedAndShowAd()
+        completeLaunchFlow()
     }
     
     // MARK: - Private Methods
     
     /// 确保广告配置已加载并展示广告
     private func ensureAdConfigLoadedAndShowAd() {
-        // 检查用户登录状态，未登录时不调用广告配置接口
-        guard UserManager.shared.isUserLoggedIn() else {
-            KittenXLog("用户未登录，跳过广告配置加载，直接进入app")
-            completeLaunchFlow()
-            return
-        }
-        
-        // 先检查当前是否已有配置
-        let config = AdMobManager.shared.getConfig(placement: .splash, adType: .splash)
-        
-        // 如果已有配置，直接展示广告
-        if let config = config, !config.adUnitId.isEmpty {
-            KittenXLog("已有开屏广告配置，开始展示广告")
-            showSplashAd()
-            return
-        }
-        
-        // 如果没有配置，先从接口获取广告配置
-        KittenXLog("没有开屏广告配置，先从接口获取广告配置")
-        AdMobManager.shared.loadAdConfig(success: { [weak self] configs in
-            guard let self = self, !self.hasCompleted else {
-                return
-            }
-            
-            KittenXLog("广告配置加载成功，共\(configs.count)个配置")
-            
-            // 配置加载完成后，再次检查是否有开屏广告配置
-            let splashConfig = AdMobManager.shared.getConfig(placement: .splash, adType: .splash)
-            if let splashConfig = splashConfig, !splashConfig.adUnitId.isEmpty {
-                KittenXLog("获取到开屏广告配置，开始展示广告")
-                self.showSplashAd()
-            } else {
-                KittenXLog("接口返回的配置中没有开屏广告配置，直接进入app")
-                // 没有开屏广告配置，直接完成
-                self.completeLaunchFlow()
-            }
-        }, failure: { [weak self] error in
-            guard let self = self, !self.hasCompleted else {
-                return
-            }
-            
-            KittenXLog("获取广告配置失败: \(error.localizedDescription)，直接进入app")
-            // 获取配置失败，直接完成
-            self.completeLaunchFlow()
-        })
+        // Google AdMob 开屏广告已关闭，这里保持空实现，逻辑在 startSplashAdFlow 中直接完成
+//        // 检查用户登录状态，未登录时不调用广告配置接口
+//        guard UserManager.shared.isUserLoggedIn() else {
+//            KittenXLog("用户未登录，跳过广告配置加载，直接进入app")
+//            completeLaunchFlow()
+//            return
+//        }
+//
+//        // 先检查当前是否已有配置
+//        let config = AdMobManager.shared.getConfig(placement: .splash, adType: .splash)
+//
+//        // 如果已有配置，直接展示广告
+//        if let config = config, !config.adUnitId.isEmpty {
+//            KittenXLog("已有开屏广告配置，开始展示广告")
+//            showSplashAd()
+//            return
+//        }
+//
+//        // 如果没有配置，先从接口获取广告配置
+//        KittenXLog("没有开屏广告配置，先从接口获取广告配置")
+//        AdMobManager.shared.loadAdConfig(success: { [weak self] configs in
+//            guard let self = self, !self.hasCompleted else {
+//                return
+//            }
+//
+//            KittenXLog("广告配置加载成功，共\(configs.count)个配置")
+//
+//            // 配置加载完成后，再次检查是否有开屏广告配置
+//            let splashConfig = AdMobManager.shared.getConfig(placement: .splash, adType: .splash)
+//            if let splashConfig = splashConfig, !splashConfig.adUnitId.isEmpty {
+//                KittenXLog("获取到开屏广告配置，开始展示广告")
+//                self.showSplashAd()
+//            } else {
+//                KittenXLog("接口返回的配置中没有开屏广告配置，直接进入app")
+//                // 没有开屏广告配置，直接完成
+//                self.completeLaunchFlow()
+//            }
+//        }, failure: { [weak self] error in
+//            guard let self = self, !self.hasCompleted else {
+//                return
+//            }
+//
+//            KittenXLog("获取广告配置失败: \(error.localizedDescription)，直接进入app")
+//            // 获取配置失败，直接完成
+//            self.completeLaunchFlow()
+//        })
     }
     
     /// 展示开屏广告
     private func showSplashAd() {
-        // 使用AdMobManager的showSplashAd方法
-        // 这个方法会自动检查是否有可用广告，如果没有则加载，加载完成后立即展示
-        KittenXLog("开始加载和展示开屏广告")
-        AdMobManager.shared.showSplashAd(success: { [weak self] in
-            guard let self = self else { return }
-            KittenXLog("开屏广告展示完成")
-            self.completeLaunchFlow()
-        }, failure: { [weak self] error in
-            guard let self = self else { return }
-            KittenXLog("开屏广告展示失败或未配置: \(error.localizedDescription)")
-            // 广告加载失败或展示失败，直接完成
-            self.completeLaunchFlow()
-        })
+        // Google AdMob 开屏广告已关闭，这里直接完成启动流程
+        KittenXLog("开屏广告已关闭，直接进入 app")
+        completeLaunchFlow()
     }
     
     /// 启动10秒超时定时器

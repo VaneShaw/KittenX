@@ -494,75 +494,21 @@ class HotViewController: UIViewController {
                 // 金币足够，检查VIP权限
                 self.checkVipAndStartUpload(materialId)
             } else {
-                // 金币不足，显示充值提示
+                // 金币不足，显示充值提示（Google 激励广告已关闭，这里不再提供看广告入口）
                 let title = LocalString("余额不足，是否前往充值？")
                 
-                // 检查是否有充值广告配置
-                let adConfig = AdMobManager.shared.getConfig(placement: .recharge, adType: .rewarded)
-                let canShowAd = adConfig != nil && !adConfig!.adUnitId.isEmpty
-                
-                if canShowAd {
-                    // 检查是否可以展示广告（次数未用完）
-                    AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
-                        DispatchQueue.main.async {
-                            guard let self = self else { return }
-                            InsufficientBalanceDialog.show(
-                                title: title,
-                                canShowAd: true,
-                                leftCount: leftCount,
-                                cancelBlock: {
-                                    // 取消按钮，不做任何操作
-                                },
-                                confirmBlock: { [weak self] in
-                                    let vc = RechargeViewController()
-                                    vc.hidesBottomBarWhenPushed = true
-                                    self?.navigationController?.pushViewController(vc, animated: true)
-                                },
-                                watchAdBlock: { [weak self] in
-                                    guard let self = self else { return }
-                                    self.showRewardedAdForRecharge(materialId)
-                                }
-                            )
-                        }
-                    }, failure: { [weak self] _ in
-                        // 获取剩余次数失败，直接显示看广告按钮（leftCount设为0，表示次数未知）
-                        DispatchQueue.main.async {
-                            guard let self = self else { return }
-                            let leftCount = 0
-                            InsufficientBalanceDialog.show(
-                                title: title,
-                                canShowAd: true,
-                                leftCount: leftCount,
-                                cancelBlock: {
-                                    // 取消按钮，不做任何操作
-                                },
-                                confirmBlock: { [weak self] in
-                                    let vc = RechargeViewController()
-                                    vc.hidesBottomBarWhenPushed = true
-                                    self?.navigationController?.pushViewController(vc, animated: true)
-                                },
-                                watchAdBlock: { [weak self] in
-                                    guard let self = self else { return }
-                                    self.showRewardedAdForRecharge(materialId)
-                                }
-                            )
-                        }
-                    })
-                } else {
-                    // 没有广告配置，不显示看广告按钮
-                    InsufficientBalanceDialog.show(
-                        title: title,
-                        canShowAd: false,
-                        leftCount: 0,
-                        cancelBlock: {},
-                        confirmBlock: { [weak self] in
-                            let vc = RechargeViewController()
-                            vc.hidesBottomBarWhenPushed = true
-                            self?.navigationController?.pushViewController(vc, animated: true)
-                        },
-                        watchAdBlock: nil
-                    )
-                }
+                InsufficientBalanceDialog.show(
+                    title: title,
+                    canShowAd: false,
+                    leftCount: 0,
+                    cancelBlock: {},
+                    confirmBlock: { [weak self] in
+                        let vc = RechargeViewController()
+                        vc.hidesBottomBarWhenPushed = true
+                        self?.navigationController?.pushViewController(vc, animated: true)
+                    },
+                    watchAdBlock: nil
+                )
             }
         }, failure: { _ in
             // 错误提示由 NetworkManager 自动显示
@@ -571,14 +517,15 @@ class HotViewController: UIViewController {
     
     /// 展示激励广告
     private func showRewardedAdForRecharge(_ materialId: Int) {
-        AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
-            // 奖励发放成功，更新用户信息并显示获得奖励弹窗
-            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
-                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
-            }, failure: { _ in })
-        }, failure: { error in
-            KittenXLog("展示激励广告失败: \(error.localizedDescription)")
-        })
+        // Google 激励广告已关闭，此方法保留但不再展示广告
+//        AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
+//            // 奖励发放成功，更新用户信息并显示获得奖励弹窗
+//            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
+//                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
+//            }, failure: { _ in })
+//        }, failure: { error in
+//            KittenXLog("展示激励广告失败: \(error.localizedDescription)")
+//        })
     }
     
     /// 检查VIP权限并继续上传流程

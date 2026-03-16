@@ -26,8 +26,11 @@
 	<string>24ef87a26fd496ebba45844bf364a900</string>
 	<key>FacebookDisplayName</key>
 	<string>MoonletX</string>
+	<!-- Google AdMob 已关闭，注释掉 GADApplicationIdentifier 配置 -->
+	<!--
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
+	-->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

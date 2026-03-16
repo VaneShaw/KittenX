@@ -323,38 +323,41 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     
     private func loadAppConfigAndNavigate() {
         AppConfigManager.shared.getAppConfig(forceRefresh: true, success: { [weak self] _ in
-            // 初始化AdMob SDK（如果还没初始化）
-            self?.initializeAdMobIfNeeded()
-            // 注意：不再调用scheduleNavigationAfterDelay，导航逻辑由LaunchViewController的完成回调触发
+            // Google AdMob 已关闭，这里不再初始化或加载配置
+//            // 初始化AdMob SDK（如果还没初始化）
+//            self?.initializeAdMobIfNeeded()
+//            // 注意：不再调用scheduleNavigationAfterDelay，导航逻辑由LaunchViewController的完成回调触发
         }, failure: { [weak self] error in
-            // 即使获取配置失败，也初始化AdMob
-            self?.initializeAdMobIfNeeded()
-            // 注意：不再调用scheduleNavigationAfterDelay，导航逻辑由LaunchViewController的完成回调触发
+            // Google AdMob 已关闭，这里不再初始化或加载配置
+//            // 即使获取配置失败，也初始化AdMob
+//            self?.initializeAdMobIfNeeded()
+//            // 注意：不再调用scheduleNavigationAfterDelay，导航逻辑由LaunchViewController的完成回调触发
         })
     }
     
     private func initializeAdMobIfNeeded() {
-        // 直接使用本地配置的AdMob应用ID
-        let admobAppId = AdMob.appId
-        if !admobAppId.isEmpty && admobAppId != "YOUR_ADMOB_APP_ID" {
-            // 初始化AdMob SDK
-            AdMobManager.shared.initialize(appId: admobAppId)
-            
-            // 只在已登录时加载广告配置
-            let isLoggedIn = UserManager.shared.isUserLoggedIn()
-            if isLoggedIn {
-                KittenXLog("用户已登录，开始加载AdMob配置")
-                AdMobManager.shared.loadAdConfig(success: { configs in
-                    KittenXLog("AdMob配置加载成功，共\(configs.count)个配置")
-                }, failure: { error in
-                    KittenXError("AdMob配置加载失败: \(error.localizedDescription)")
-                })
-            } else {
-                KittenXLog("用户未登录，跳过AdMob配置加载")
-            }
-        } else {
-            KittenXLog("未配置AdMob App ID，跳过初始化")
-        }
+        // Google AdMob 已关闭，此方法保留但不再执行任何初始化逻辑
+//        // 直接使用本地配置的AdMob应用ID
+//        let admobAppId = AdMob.appId
+//        if !admobAppId.isEmpty && admobAppId != "YOUR_ADMOB_APP_ID" {
+//            // 初始化AdMob SDK
+//            AdMobManager.shared.initialize(appId: admobAppId)
+//
+//            // 只在已登录时加载广告配置
+//            let isLoggedIn = UserManager.shared.isUserLoggedIn()
+//            if isLoggedIn {
+//                KittenXLog("用户已登录，开始加载AdMob配置")
+//                AdMobManager.shared.loadAdConfig(success: { configs in
+//                    KittenXLog("AdMob配置加载成功，共\(configs.count)个配置")
+//                }, failure: { error in
+//                    KittenXError("AdMob配置加载失败: \(error.localizedDescription)")
+//                })
+//            } else {
+//                KittenXLog("用户未登录，跳过AdMob配置加载")
+//            }
+//        } else {
+//            KittenXLog("未配置AdMob App ID，跳过初始化")
+//        }
     }
     
     // 注意：scheduleNavigationAfterDelay方法已不再使用

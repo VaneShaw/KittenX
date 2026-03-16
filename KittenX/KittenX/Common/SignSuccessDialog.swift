@@ -68,18 +68,20 @@ class SignSuccessDialog: UIView {
     }()
     
     private lazy var watchAdButton: GradientButton? = {
-        guard let adConfig = AdMobManager.shared.getConfig(placement: .signIn, adType: .rewarded),
-              !adConfig.adUnitId.isEmpty else {
-            return nil
-        }
-        
-        let button = GradientButton.button(title: LocalString("watch_ads_for_more_coins"))
-        button.cornerRadius = 25
-        button.buttonHeight = 50
-        button.setTitleColor(UIColor.hex(0x000033), for: .normal)
-        button.titleLabel?.font = UIFont.regular(14)
-        button.addTarget(self, action: #selector(watchAdButtonTapped), for: .touchUpInside)
-        return button
+        // Google 激励广告（签到）已关闭，这里不再创建“看广告获得更多金币”按钮
+//        guard let adConfig = AdMobManager.shared.getConfig(placement: .signIn, adType: .rewarded),
+//              !adConfig.adUnitId.isEmpty else {
+//            return nil
+//        }
+//
+//        let button = GradientButton.button(title: LocalString("watch_ads_for_more_coins"))
+//        button.cornerRadius = 25
+//        button.buttonHeight = 50
+//        button.setTitleColor(UIColor.hex(0x000033), for: .normal)
+//        button.titleLabel?.font = UIFont.regular(14)
+//        button.addTarget(self, action: #selector(watchAdButtonTapped), for: .touchUpInside)
+//        return button
+        return nil
     }()
     
     // MARK: - Properties
@@ -252,25 +254,26 @@ class SignSuccessDialog: UIView {
     }
     
     @objc private func watchAdButtonTapped() {
-        // 点击看广告按钮时，先隐藏当前弹窗
-        isDialogHidden = true
-        isHidden = true
-        
-        // 展示激励广告
-        AdMobManager.shared.showRewardedAd(placement: .signIn, success: { [weak self] coins in
-            // 奖励发放成功，更新用户信息并显示新弹窗（显示获得金币弹窗）
-            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
-                // 先关闭当前弹窗
-                self?.dismiss()
-                // 显示获得金币弹窗
-                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
-            }, failure: { _ in })
-        }, failure: { [weak self] error in
-            KittenXLog("展示激励广告失败: \(error.localizedDescription)")
-            // 广告展示失败，重新显示弹窗
-            self?.isDialogHidden = false
-            self?.isHidden = false
-        })
+        // Google 激励广告已关闭，这里不再展示广告
+//        // 点击看广告按钮时，先隐藏当前弹窗
+//        isDialogHidden = true
+//        isHidden = true
+//
+//        // 展示激励广告
+//        AdMobManager.shared.showRewardedAd(placement: .signIn, success: { [weak self] coins in
+//            // 奖励发放成功，更新用户信息并显示新弹窗（显示获得金币弹窗）
+//            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
+//                // 先关闭当前弹窗
+//                self?.dismiss()
+//                // 显示获得金币弹窗
+//                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
+//            }, failure: { _ in })
+//        }, failure: { [weak self] error in
+//            KittenXLog("展示激励广告失败: \(error.localizedDescription)")
+//            // 广告展示失败，重新显示弹窗
+//            self?.isDialogHidden = false
+//            self?.isHidden = false
+//        })
     }
     
     private func dismiss() {
