@@ -479,14 +479,12 @@ class AdjustManager: NSObject {
     
     /// 请求上报Adjust事件
     private func requestAddAdjustEvent(eventName: String) {
-        KittenXLog("准备上报Adjust事件，eventName = \(eventName)")
         let parameters = ["eventName": eventName]
         
         NetworkManager.shared.GET(ServerAPI.addAdjustEvent, parameters: parameters, success: { _ in
             // 如果是open事件，上报成功后保存标记
             if eventName == "open" {
                 self.saveOpenEventReported()
-                KittenXError("addAdjustEvent上报成功: \(eventName)")
             }
         }, failure: { error in
             KittenXError("addAdjustEvent上报失败: \(eventName), 错误: \(error.localizedDescription)")

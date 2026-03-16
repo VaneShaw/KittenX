@@ -787,34 +787,58 @@ class MaterialDetailViewController: BaseViewController {
     private func showInsufficientBalanceDialog(materialId: Int) {
         let title = LocalString("余额不足，是否前往充值？")
         
-        // Google 激励广告已关闭，这里不再提供看广告入口，只保留充值入口
-        InsufficientBalanceDialog.show(
-            title: title,
-            canShowAd: false,
-            leftCount: 0,
-            cancelBlock: {},
-            confirmBlock: { [weak self] in
-                let vc = RechargeViewController()
-                vc.hidesBottomBarWhenPushed = true
-                self?.navigationController?.pushViewController(vc, animated: true)
-            },
-            watchAdBlock: nil
-        )
+        // 检查是否有充值广告配置
+        let adConfig = AdMobManager.shared.getConfig(placement: .recharge, adType: .rewarded)
+        let canShowAd = adConfig != nil && !adConfig!.adUnitId.isEmpty
+        
+        if canShowAd {
+            // 临时实现：直接显示看广告按钮（leftCount设为0，表示次数未知）
+            let leftCount = 0
+            InsufficientBalanceDialog.show(
+                title: title,
+                canShowAd: true,
+                leftCount: leftCount,
+                cancelBlock: {
+                    // 取消按钮，不做任何操作
+                },
+                confirmBlock: { [weak self] in
+                    let vc = RechargeViewController()
+                    vc.hidesBottomBarWhenPushed = true
+                    self?.navigationController?.pushViewController(vc, animated: true)
+                },
+                watchAdBlock: { [weak self] in
+                    self?.showRewardedAdForRecharge(materialId: materialId)
+                }
+            )
+        } else {
+            // 没有广告配置，不显示看广告按钮
+            InsufficientBalanceDialog.show(
+                title: title,
+                canShowAd: false,
+                leftCount: 0,
+                cancelBlock: {},
+                confirmBlock: { [weak self] in
+                    let vc = RechargeViewController()
+                    vc.hidesBottomBarWhenPushed = true
+                    self?.navigationController?.pushViewController(vc, animated: true)
+                },
+                watchAdBlock: nil
+            )
+        }
     }
     
     /// 展示激励广告
     /// - Parameter materialId: 素材ID
     private func showRewardedAdForRecharge(materialId: Int) {
-        // Google 激励广告已关闭，此方法保留但不再展示广告
-//        AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
-//            // 奖励发放成功，更新用户信息并显示获得奖励弹窗
-//            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
-//                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
-//
-//            }, failure: { _ in })
-//        }, failure: { error in
-//            KittenXLog("展示激励广告失败: \(error.localizedDescription)")
-//        })
+        AdMobManager.shared.showRewardedAd(placement: .recharge, success: { [weak self] coins in
+            // 奖励发放成功，更新用户信息并显示获得奖励弹窗
+            UserInfoManager.shared.refreshCurrentUserInfo(success: { _ in
+                SignSuccessDialog.show(reward: coins, title: LocalString("get_coins_success_title"))
+                
+            }, failure: { _ in })
+        }, failure: { error in
+            KittenXLog("展示激励广告失败: \(error.localizedDescription)")
+        })
     }
     
     /// 显示VIP要求弹窗

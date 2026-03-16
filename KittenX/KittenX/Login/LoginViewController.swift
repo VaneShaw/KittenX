@@ -701,13 +701,12 @@ class LoginViewController: UIViewController {
             }
         }
         
-        // 登录成功后不再刷新 Google AdMob 配置（广告已关闭）
-//        // 登录成功后，刷新广告配置
-//        AdMobManager.shared.reloadAdConfig(success: { configs in
-//            KittenXLog("登录后刷新广告配置成功，共\(configs.count)个配置")
-//        }, failure: { error in
-//            KittenXError("登录后刷新广告配置失败: \(error.localizedDescription)")
-//        })
+        // 登录成功后，刷新广告配置
+        AdMobManager.shared.reloadAdConfig(success: { configs in
+            KittenXLog("登录后刷新广告配置成功，共\(configs.count)个配置")
+        }, failure: { error in
+            KittenXError("登录后刷新广告配置失败: \(error.localizedDescription)")
+        })
     }
     
     // MARK: - Apple Sign In

@@ -76,8 +76,7 @@ target 'KittenX' do
   pod 'FBAudienceNetwork'
   
   # MARK: - Google AdMob SDK - 用于广告（官方 Swift 支持）
-  # Google AdMob 已关闭，如需重新开启请取消下面一行注释
-  # pod 'Google-Mobile-Ads-SDK'
+  pod 'Google-Mobile-Ads-SDK'
 end
 
 target 'KittenXTests' do
