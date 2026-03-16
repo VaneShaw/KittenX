@@ -76,7 +76,8 @@ class SignSuccessDialog: UIView {
         let button = GradientButton.button(title: LocalString("watch_ads_for_more_coins"))
         button.cornerRadius = 25
         button.buttonHeight = 50
-        button.setTitleColor(UIColor.hex(0x000033), for: .normal)
+        // 透明底 + 黑字 + #333333 边框
+        button.setTitleColor(.black, for: .normal)
         button.titleLabel?.font = UIFont.regular(14)
         button.addTarget(self, action: #selector(watchAdButtonTapped), for: .touchUpInside)
         return button
@@ -232,13 +233,8 @@ class SignSuccessDialog: UIView {
                 make.height.equalTo(50)
             }
             
-            // 移除渐变层，设置透明背景和边框
-            // 移除所有渐变层
-            watchAdButton.layer.sublayers?.forEach { layer in
-                if layer is CAGradientLayer {
-                    layer.removeFromSuperlayer()
-                }
-            }
+            // 关闭渐变，设置透明背景和边框
+            watchAdButton.gradientColors = []
             watchAdButton.backgroundColor = .clear
             watchAdButton.layer.borderWidth = 1
             watchAdButton.layer.borderColor = UIColor.hex(0x333333).cgColor
