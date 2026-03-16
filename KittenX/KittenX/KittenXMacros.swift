@@ -252,15 +252,15 @@ struct Network {
 
 // MARK: - AdMob相关
 struct AdMob {
-    /// 从Info.plist读取AdMob应用ID，如果没有配置则返回测试App ID
+    /// 从Info.plist读取AdMob应用ID，如果没有配置则返回正式App ID（避免误用测试ID）
     static var appId: String {
         if let appId = Bundle.main.infoDictionary?["GADApplicationIdentifier"] as? String,
            !appId.isEmpty,
            appId != "YOUR_ADMOB_APP_ID" {
             return appId
         }
-        // 返回Google测试App ID（用于开发测试）
-        return "ca-app-pub-3940256099942544~1458002511"
+        // 兜底返回正式App ID，避免线上环境误用测试ID
+        return "ca-app-pub-4370817004487731~6241090501"
     }
 }
 
