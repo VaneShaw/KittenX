@@ -68,6 +68,9 @@ class SignSuccessDialog: UIView {
     }()
     
     private lazy var watchAdButton: GradientButton? = {
+        // 只有“签到成功”弹窗才显示看广告按钮
+        guard showWatchAdButton else { return nil }
+        
         guard let adConfig = AdMobManager.shared.getConfig(placement: .signIn, adType: .rewarded),
               !adConfig.adUnitId.isEmpty else {
             return nil
@@ -169,8 +172,8 @@ class SignSuccessDialog: UIView {
         // 内容容器
         addSubview(containerView)
         
-        // 根据是否有看广告按钮决定容器高度
-        let containerHeight: CGFloat = watchAdButton != nil ? 335 + 56 : 335
+        // 根据是否有看广告按钮决定容器高度（只有签到成功弹窗才可能显示）
+        let containerHeight: CGFloat = (showWatchAdButton && watchAdButton != nil) ? 335 + 56 : 335
         
         containerView.snp.makeConstraints { make in
             make.center.equalToSuperview()
@@ -224,7 +227,7 @@ class SignSuccessDialog: UIView {
         }
         
         // 看广告按钮（只有签到成功时显示）
-        if let watchAdButton = watchAdButton {
+        if showWatchAdButton, let watchAdButton = watchAdButton {
             containerView.addSubview(watchAdButton)
             watchAdButton.snp.makeConstraints { make in
                 make.left.equalToSuperview().offset(16)

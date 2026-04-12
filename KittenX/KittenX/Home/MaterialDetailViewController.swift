@@ -792,24 +792,50 @@ class MaterialDetailViewController: BaseViewController {
         let canShowAd = adConfig != nil && !adConfig!.adUnitId.isEmpty
         
         if canShowAd {
-            // 临时实现：直接显示看广告按钮（leftCount设为0，表示次数未知）
-            let leftCount = 0
-            InsufficientBalanceDialog.show(
-                title: title,
-                canShowAd: true,
-                leftCount: leftCount,
-                cancelBlock: {
-                    // 取消按钮，不做任何操作
-                },
-                confirmBlock: { [weak self] in
-                    let vc = RechargeViewController()
-                    vc.hidesBottomBarWhenPushed = true
-                    self?.navigationController?.pushViewController(vc, animated: true)
-                },
-                watchAdBlock: { [weak self] in
-                    self?.showRewardedAdForRecharge(materialId: materialId)
+            // 与充值页面保持一致：从接口获取剩余次数并拼接展示
+            AdMobManager.shared.getLeftRewardCount(placement: .recharge, success: { [weak self] leftCount in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    InsufficientBalanceDialog.show(
+                        title: title,
+                        canShowAd: true,
+                        leftCount: leftCount,
+                        cancelBlock: {
+                            // 取消按钮，不做任何操作
+                        },
+                        confirmBlock: { [weak self] in
+                            let vc = RechargeViewController()
+                            vc.hidesBottomBarWhenPushed = true
+                            self?.navigationController?.pushViewController(vc, animated: true)
+                        },
+                        watchAdBlock: { [weak self] in
+                            self?.showRewardedAdForRecharge(materialId: materialId)
+                        }
+                    )
                 }
-            )
+            }, failure: { [weak self] _ in
+                // 获取剩余次数失败时，按0次展示（与Hot页逻辑一致）
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    let leftCount = 0
+                    InsufficientBalanceDialog.show(
+                        title: title,
+                        canShowAd: true,
+                        leftCount: leftCount,
+                        cancelBlock: {
+                            // 取消按钮，不做任何操作
+                        },
+                        confirmBlock: { [weak self] in
+                            let vc = RechargeViewController()
+                            vc.hidesBottomBarWhenPushed = true
+                            self?.navigationController?.pushViewController(vc, animated: true)
+                        },
+                        watchAdBlock: { [weak self] in
+                            self?.showRewardedAdForRecharge(materialId: materialId)
+                        }
+                    )
+                }
+            })
         } else {
             // 没有广告配置，不显示看广告按钮
             InsufficientBalanceDialog.show(
